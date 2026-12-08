@@ -87,17 +87,37 @@ export function EventLedgerTable({
         <table className="w-full border-collapse text-left">
           <thead>
             <tr className="border-b-[3px] border-[#0F0F0F] bg-[#EAE4D3] font-sans text-[11px] font-bold uppercase tracking-wider text-[#0F0F0F]">
-              <th className="px-3 py-2.5">Status</th>
-              <th className="px-3 py-2.5">Event / ID</th>
-              <th className="px-3 py-2.5">Pipeline</th>
-              <th className="px-3 py-2.5">HTTP &amp; Latency</th>
-              <th className={`px-3 py-2.5 ${isSplitView ? 'hidden 2xl:table-cell' : ''}`}>
+              <th className="px-2 py-2.5 sm:px-3">Status</th>
+              <th className="px-2 py-2.5 sm:px-3">Event / ID</th>
+              <th
+                className={`px-3 py-2.5 ${
+                  isSplitView ? 'hidden 2xl:table-cell' : 'hidden md:table-cell'
+                }`}
+              >
+                Pipeline
+              </th>
+              <th
+                className={`px-3 py-2.5 ${
+                  isSplitView ? 'hidden xl:table-cell' : 'hidden sm:table-cell'
+                }`}
+              >
+                HTTP &amp; Latency
+              </th>
+              <th
+                className={`px-3 py-2.5 ${
+                  isSplitView ? 'hidden 2xl:table-cell' : 'hidden xl:table-cell'
+                }`}
+              >
                 Attempts &amp; Retry
               </th>
-              <th className={`px-3 py-2.5 ${isSplitView ? 'hidden 2xl:table-cell' : ''}`}>
+              <th
+                className={`px-3 py-2.5 ${
+                  isSplitView ? 'hidden 2xl:table-cell' : 'hidden xl:table-cell'
+                }`}
+              >
                 Received (UTC)
               </th>
-              <th className="px-3 py-2.5 text-right">Action</th>
+              <th className="px-2 py-2.5 text-right sm:px-3">Action</th>
             </tr>
           </thead>
           <tbody className="text-xs text-[#0F0F0F]">
@@ -127,18 +147,18 @@ export function EventLedgerTable({
                       : 'bg-white hover:bg-[#FAF7EE]'
                   }`}
                 >
-                  <td className="whitespace-nowrap px-3 py-2.5 align-middle">
+                  <td className="whitespace-nowrap px-2 py-2.5 align-middle sm:px-3">
                     <span
-                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 font-mono text-[11px] font-bold uppercase ${statusStyle.pillClass}`}
+                      className={`inline-flex items-center gap-1 px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase sm:gap-1.5 sm:px-2 sm:text-[11px] ${statusStyle.pillClass}`}
                     >
                       <span className={`h-2 w-2 shrink-0 ${statusStyle.dotClass}`} />
                       {statusStyle.label}
                     </span>
                   </td>
 
-                  <td className="px-3 py-2.5 align-middle">
+                  <td className="px-2 py-2.5 align-middle sm:px-3">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-sans font-bold text-[#0F0F0F]">
+                      <span className="break-all font-sans font-bold text-[#0F0F0F] sm:break-normal">
                         {ev.eventType}
                       </span>
                       {ev.hasPayloadOverride && (
@@ -163,7 +183,11 @@ export function EventLedgerTable({
                     </div>
                   </td>
 
-                  <td className="whitespace-nowrap px-3 py-2.5 align-middle">
+                  <td
+                    className={`whitespace-nowrap px-3 py-2.5 align-middle ${
+                      isSplitView ? 'hidden 2xl:table-cell' : 'hidden md:table-cell'
+                    }`}
+                  >
                     <div className="flex items-center gap-1.5">
                       <span
                         className={`px-1.5 py-0.5 text-[10px] ${getProviderBadgeClass(ev.providerType)} ${
@@ -178,7 +202,11 @@ export function EventLedgerTable({
                     </div>
                   </td>
 
-                  <td className="whitespace-nowrap px-3 py-2.5 align-middle">
+                  <td
+                    className={`whitespace-nowrap px-3 py-2.5 align-middle ${
+                      isSplitView ? 'hidden xl:table-cell' : 'hidden sm:table-cell'
+                    }`}
+                  >
                     <div className="flex items-center gap-2 font-mono tabular-nums">
                       <span
                         className={`inline-block min-w-[42px] px-1.5 py-0.5 text-center text-[11px] font-bold ${getHttpStatusClass(ev.lastHttpStatus)}`}
@@ -205,7 +233,7 @@ export function EventLedgerTable({
 
                   <td
                     className={`whitespace-nowrap px-3 py-2.5 align-middle font-mono tabular-nums ${
-                      isSplitView ? 'hidden 2xl:table-cell' : ''
+                      isSplitView ? 'hidden 2xl:table-cell' : 'hidden xl:table-cell'
                     }`}
                   >
                     <div className="text-xs font-bold text-[#0F0F0F]">
@@ -229,7 +257,7 @@ export function EventLedgerTable({
 
                   <td
                     className={`whitespace-nowrap px-3 py-2.5 align-middle font-mono tabular-nums ${
-                      isSplitView ? 'hidden 2xl:table-cell' : ''
+                      isSplitView ? 'hidden 2xl:table-cell' : 'hidden xl:table-cell'
                     }`}
                   >
                     <div className="text-xs font-semibold text-[#0F0F0F]">
@@ -241,7 +269,7 @@ export function EventLedgerTable({
                   </td>
 
                   <td
-                    className="whitespace-nowrap px-3 py-2.5 text-right align-middle"
+                    className="whitespace-nowrap px-2 py-2.5 text-right align-middle sm:px-3"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
@@ -261,8 +289,8 @@ export function EventLedgerTable({
                       }
                       className={
                         replayDisabled
-                          ? 'brutal-btn-locked inline-flex items-center gap-1 px-2.5 py-1 font-mono text-[11px] font-semibold'
-                          : 'brutal-btn-sm inline-flex items-center gap-1 bg-white px-2.5 py-1 text-[11px] text-[#0F0F0F] hover:bg-[#FFD43B]'
+                          ? 'brutal-btn-locked inline-flex items-center gap-1 px-2 py-1 font-mono text-[10px] font-semibold sm:px-2.5 sm:text-[11px]'
+                          : 'brutal-btn-sm inline-flex items-center gap-1 bg-white px-2 py-1 text-[10px] text-[#0F0F0F] hover:bg-[#FFD43B] sm:px-2.5 sm:text-[11px]'
                       }
                     >
                       <RotateCcw

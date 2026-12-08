@@ -474,16 +474,24 @@ export function App() {
           </div>
 
           {selectedEventId && (
-            <div className="min-w-0 lg:sticky lg:top-[78px] lg:h-[calc(100vh-94px)]">
-              <FlightRecorderDrawer
-                event={selectedEventDetail}
-                isLoading={detailLoading}
-                error={detailError}
-                pendingReplayIds={pendingReplayIds}
-                nowMs={nowMs}
-                onClose={handleCloseInspector}
-                onReplay={handleReplayEvent}
-              />
+            <div
+              onClick={handleCloseInspector}
+              className="fixed inset-0 z-40 bg-[#0F0F0F]/55 p-2.5 sm:p-4 lg:inset-auto lg:z-auto lg:min-w-0 lg:bg-transparent lg:p-0 lg:sticky lg:top-[86px] lg:h-[calc(100vh-102px)]"
+            >
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="h-full w-full"
+              >
+                <FlightRecorderDrawer
+                  event={selectedEventDetail}
+                  isLoading={detailLoading}
+                  error={detailError}
+                  pendingReplayIds={pendingReplayIds}
+                  nowMs={nowMs}
+                  onClose={handleCloseInspector}
+                  onReplay={handleReplayEvent}
+                />
+              </div>
             </div>
           )}
         </div>

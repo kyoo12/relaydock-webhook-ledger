@@ -44,7 +44,7 @@ export function KpiStrip({ metrics, scopedEndpointSlug }: KpiStripProps) {
     {
       stampCode: '03 // RETRYING',
       value: metrics.retryingCount.toLocaleString(),
-      sublabel: 'CELERY BACKOFF BUFFER',
+      sublabel: 'CELERY BACKOFF',
       bandBgClass: 'bg-[#FFD43B]',
       icon: <RotateCw className="h-4 w-4 text-[#0F0F0F]" />,
     },

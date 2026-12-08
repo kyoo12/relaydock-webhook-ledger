@@ -67,7 +67,7 @@ export function EventFilters({
           aria-label="Filter by pipeline"
           value={endpointSlug}
           onChange={(e) => onEndpointSlugChange(e.target.value)}
-          className="brutal-input h-8 px-2.5 font-mono text-xs font-medium"
+          className="brutal-input h-8 max-w-full px-2.5 font-mono text-xs font-medium"
         >
           <option value="">All Pipelines ({endpoints.length})</option>
           {endpoints.map((ep) => (

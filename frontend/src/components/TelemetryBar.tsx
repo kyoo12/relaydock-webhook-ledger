@@ -85,9 +85,9 @@ function HardwareStatusStamp({
         : 'bg-[#FF6B6B] animate-pulse';
 
   return (
-    <div className="inline-flex items-center gap-1.5 border-2 border-[#0F0F0F] bg-[#EAE4D3] px-2 py-1 font-mono text-[11px] font-semibold text-[#0F0F0F] tabular-nums">
+    <div className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-2 border-[#0F0F0F] bg-[#EAE4D3] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#0F0F0F] tabular-nums xl:px-2 xl:py-1 xl:text-[11px]">
       <span className={`h-2 w-2 shrink-0 border border-[#0F0F0F] ${ledClass}`} />
-      <span className="text-[#0F0F0F]">{icon}</span>
+      <span className="hidden text-[#0F0F0F] xl:inline-flex">{icon}</span>
       <span className="uppercase tracking-tight">{label}</span>
       <span className="border-l border-[#0F0F0F]/40 pl-1.5 font-bold">{detail}</span>
     </div>
@@ -107,17 +107,17 @@ export function TelemetryBar({
   const overallStatus = health?.status ?? (healthError ? 'degraded' : null);
 
   return (
-    <header className="sticky top-0 z-30 border-b-[3px] border-[#0F0F0F] bg-white">
-      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 sm:px-6">
-        <div className="flex flex-wrap items-center gap-3">
+    <header className="z-30 border-b-[3px] border-[#0F0F0F] bg-white sm:sticky sm:top-0">
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4 lg:flex-nowrap xl:gap-2.5 xl:px-6">
+        <div className="flex min-w-0 flex-wrap items-center gap-2.5 lg:flex-nowrap xl:gap-3">
           <div className="flex items-center gap-2.5">
             <RelayCircuitEmblem />
             <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="font-display text-xl font-black uppercase tracking-tight text-[#0F0F0F]">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h1 className="font-display text-lg font-black uppercase tracking-tight text-[#0F0F0F] xl:text-xl">
                   RELAYDOCK
                 </h1>
-                <span className="border-2 border-[#0F0F0F] bg-[#EAE4D3] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0F0F0F]">
+                <span className="border-2 border-[#0F0F0F] bg-[#EAE4D3] px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-wider text-[#0F0F0F] sm:px-2 sm:text-[10px] lg:hidden xl:inline-block">
                   WEBHOOK FLIGHT RECORDER
                 </span>
                 {overallStatus === 'degraded' && (
@@ -126,17 +126,22 @@ export function TelemetryBar({
                   </span>
                 )}
               </div>
-              <p className="mt-0.5 font-mono text-[11px] font-medium text-[#0F0F0F]/75 tabular-nums">
-                {health
-                  ? `TELEMETRY SYNC // ${formatUtcTimestamp(health.timestamp)}`
-                  : healthError
-                    ? `TELEMETRY FAULT // ${healthError}`
-                    : 'CONNECTING TO CONTROL PLANE...'}
+              <p className="mt-0.5 whitespace-nowrap font-mono text-[10px] font-medium text-[#0F0F0F]/75 tabular-nums xl:text-[11px]">
+                {health ? (
+                  <>
+                    <span className="hidden xl:inline">TELEMETRY SYNC // </span>
+                    <span>{formatUtcTimestamp(health.timestamp)}</span>
+                  </>
+                ) : healthError ? (
+                  `TELEMETRY FAULT // ${healthError}`
+                ) : (
+                  'CONNECTING TO CONTROL PLANE...'
+                )}
               </p>
             </div>
           </div>
 
-          <div className="hidden items-center gap-1.5 xl:flex">
+          <div className="hidden items-center gap-1.5 lg:flex">
             <HardwareStatusStamp
               label="MYSQL 8.0"
               detail={health ? (health.mysql ? 'UP' : 'DOWN') : '...'}
@@ -158,15 +163,15 @@ export function TelemetryBar({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 lg:shrink-0">
           <button
             type="button"
             onClick={onToggleLivePolling}
             aria-pressed={isLivePolling}
             className={
               isLivePolling
-                ? 'inline-flex items-center gap-1.5 border-2 border-[#0F0F0F] bg-[#2EE59D] px-2.5 py-1.5 font-mono text-xs font-semibold text-[#0F0F0F] tabular-nums shadow-none translate-x-[2px] translate-y-[2px] rounded-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F0F0F]'
-                : 'brutal-btn-sm inline-flex items-center gap-1.5 bg-white px-2.5 py-1.5 text-xs text-[#0F0F0F] tabular-nums'
+                ? 'inline-flex items-center gap-1.5 border-2 border-[#0F0F0F] bg-[#2EE59D] px-2 py-1 font-mono text-[11px] font-semibold text-[#0F0F0F] tabular-nums shadow-none translate-x-[2px] translate-y-[2px] rounded-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F0F0F] xl:px-2.5 xl:py-1.5 xl:text-xs'
+                : 'brutal-btn-sm inline-flex items-center gap-1.5 bg-white px-2 py-1 text-[11px] text-[#0F0F0F] tabular-nums xl:px-2.5 xl:py-1.5 xl:text-xs'
             }
             title="Toggle 3-second live polling"
           >
@@ -188,7 +193,7 @@ export function TelemetryBar({
             type="button"
             onClick={onManualRefresh}
             aria-label="Sync telemetry now"
-            className="brutal-btn-sm inline-flex items-center gap-1.5 bg-white px-2.5 py-1.5 text-xs text-[#0F0F0F] hover:bg-[#FAF7EE]"
+            className="brutal-btn-sm inline-flex items-center gap-1.5 bg-white px-2 py-1 text-[11px] text-[#0F0F0F] hover:bg-[#FAF7EE] xl:px-2.5 xl:py-1.5 xl:text-xs"
             title="Refresh telemetry and events now"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
@@ -198,7 +203,7 @@ export function TelemetryBar({
           <button
             type="button"
             onClick={onOpenPipelines}
-            className="brutal-btn inline-flex items-center gap-1.5 bg-white px-3 py-1.5 text-xs uppercase tracking-wide text-[#0F0F0F] hover:bg-[#FAF7EE]"
+            className="brutal-btn inline-flex items-center gap-1.5 bg-white px-2.5 py-1 text-[11px] uppercase tracking-wide text-[#0F0F0F] hover:bg-[#FAF7EE] xl:px-3 xl:py-1.5 xl:text-xs"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
             <span>PIPELINES</span>
@@ -207,7 +212,7 @@ export function TelemetryBar({
           <button
             type="button"
             onClick={onOpenSimulator}
-            className="brutal-btn inline-flex items-center gap-1.5 bg-[#FFD43B] px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wide text-[#0F0F0F] hover:bg-[#FFE066]"
+            className="brutal-btn inline-flex items-center gap-1.5 bg-[#FFD43B] px-2.5 py-1 font-display text-[11px] font-extrabold uppercase tracking-wide text-[#0F0F0F] hover:bg-[#FFE066] xl:px-3 xl:py-1.5 xl:text-xs"
           >
             <Plus className="h-4 w-4 stroke-[2.5]" />
             <span>SIMULATE WEBHOOK</span>
@@ -215,7 +220,7 @@ export function TelemetryBar({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-t-2 border-[#0F0F0F] bg-[#FAF7EE] px-4 py-1.5 xl:hidden">
+      <div className="hidden flex-wrap items-center gap-2 border-t-2 border-[#0F0F0F] bg-[#FAF7EE] px-4 py-1.5 sm:flex lg:hidden">
         <HardwareStatusStamp
           label="MYSQL 8.0"
           detail={health ? (health.mysql ? 'UP' : 'DOWN') : '...'}

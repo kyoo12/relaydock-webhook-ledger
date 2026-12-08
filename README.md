@@ -2,6 +2,17 @@
 
 **RelayDock** is a self-hosted Webhook Flight Recorder, Retry Buffer, and Async Queue Inspector for engineering teams. It ingests inbound webhooks with raw-byte HMAC-SHA256 verification and atomic idempotency deduplication, persists immutable delivery attempt logs in MySQL 8.0, executes resilient exponential-backoff retries via Celery 5 + Redis 7, and provides an Industrial Neubrutalist Control-Room UI for live telemetry, payload diffing, and manual replay.
 
+## Live Interactive Browser Demo
+
+Explore the zero-login interactive control room right in your browser: **[https://kyoo12.github.io/relaydock-webhook-ledger/](https://kyoo12.github.io/relaydock-webhook-ledger/)**
+
+- **Zero-Setup Browser Sandbox (`--mode demo`)**: Pre-loads a real 180-event, 90-day European webhook dataset into `localStorage` so you can filter pipelines, inspect multi-attempt delivery traces, edit JSON override payloads with live schema-mutation chips, trigger `Flaky 503 -> Recover on #3` simulations, and reset state in one click.
+- **Full 5-Container Production Topology (`docker compose up -d --build`)**: Runs the complete Gunicorn/Flask 3 REST API, MySQL 8.0 (`DATETIME(3)` + InnoDB row locking), Redis 7 broker, Celery 5 worker pool, and Nginx 1.27 reverse-proxy SPA locally.
+
+![Live Celery Retry-to-Recovery Demo](docs/screenshots/09-live-retry-recovery.gif)
+
+---
+
 ## Key Features
 
 - **Raw-Byte HMAC-SHA256 Verification**: Validates `X-RelayDock-Signature` (`sha256=<hex>`) against exact inbound HTTP request bytes via constant-time `hmac.compare_digest` before enqueuing work. Invalid signatures are recorded as `REJECTED_SIGNATURE` for audit visibility without entering the retry queue.
@@ -73,7 +84,7 @@
 
 ---
 
-## Demo Data Seeding (90-Day Telemetry)
+## Demo Data Seeding (90-Day Telemetry) & Interface Previews
 
 To populate the running MySQL 8.0 `relaydock` database with a deterministic 90-day European operational ledger (`180` webhook events across `4` active EU pipelines, covering first-attempt deliveries, flaky Celery backoff recoveries, schema-override manual replays, dead-letter exhaustions, and rejected HMAC signatures):
 
@@ -81,11 +92,27 @@ To populate the running MySQL 8.0 `relaydock` database with a deterministic 90-d
 docker compose exec api python -m app.seed_history --reset
 ```
 
+### Control-Room Ledger (`01`)
+
 ![RelayDock Control-Room Ledger](docs/screenshots/01-control-room-ledger.png)
 
-| Flight-Recorder Attempt Stepper | Payload Override & Schema Diff |
+### Flight-Recorder, Schema Diff, Chaos Simulator & Pipelines (`02`–`08`)
+
+| Flight-Recorder Attempt Stepper (`02`) | Payload Override & Schema Diff (`03`) |
 |---|---|
 | ![Flight-Recorder Attempt Stepper](docs/screenshots/02-flight-recorder-trace.png) | ![Payload Override & Schema Diff](docs/screenshots/03-payload-override-diff.png) |
+
+| Webhook Chaos Simulator Modal (`04`) | One-Time Signing Secret Ticket (`05`) |
+|---|---|
+| ![Webhook Chaos Simulator Modal](docs/screenshots/04-chaos-simulator-modal.png) | ![One-Time Signing Secret Ticket](docs/screenshots/05-pipelines-secret-ticket.png) |
+
+| HMAC-SHA256 Security & Headers (`06`) | Dead-Letter Queue & KPI Invariance (`07`) |
+|---|---|
+| ![HMAC-SHA256 Security & Headers](docs/screenshots/06-security-headers-tab.png) | ![Dead-Letter Queue & KPI Invariance](docs/screenshots/07-dead-letter-filtered.png) |
+
+| Responsive Mobile Control Room (`08`) | Mobile Viewport Highlights |
+|---|---|
+| <img src="docs/screenshots/08-mobile-control-room.png" alt="Responsive Mobile Control Room" width="280" /> | Compact non-sticky mobile masthead, zero horizontal page overflow, stacked Neubrutalist KPI cards, and full-viewport modal Flight-Recorder trace overlay on narrow screens. |
 
 ---
 
@@ -135,9 +162,13 @@ stateDiagram-v2
 
 ```text
 relaydock/
+├── .github/
+│   └── workflows/
+│       └── pages.yml               # Automated GitHub Pages browser-sandbox deploy
 ├── docker-compose.yml              # 5-service Compose stack (name: relaydock)
 ├── .env.example                    # Safe local configuration defaults
 ├── .gitignore
+├── LICENSE                         # MIT License
 ├── README.md
 ├── docker/
 │   └── mysql-init/
@@ -305,3 +336,9 @@ npm run build
 - **MySQL initialization (`relaydock_test` missing)**: `docker/mysql-init/01-test-db.sql` runs only on first volume creation. If an older volume exists without `relaydock_test`, reset with `docker compose down -v && docker compose up -d --build`.
 - **Celery workers report `0` in `/api/v1/health`**: Check `docker compose logs worker` and verify `CELERY_TASK_ALWAYS_EAGER` is `False` and `redis` is healthy.
 - **Worker fails to reach downstream simulator**: Ensure `SIMULATOR_RECEIVER_URL` uses `http://api:5000/api/v1/simulator/receiver` (Docker service DNS) rather than `localhost`.
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE). Copyright (c) 2026 Aelon Farkash (Pixel & Mesh).
