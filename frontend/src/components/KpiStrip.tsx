@@ -13,11 +13,10 @@ interface KpiStripProps {
 }
 
 interface KpiCardConfig {
-  label: string;
+  stampCode: string;
   value: string;
   sublabel: string;
-  accentClass: string;
-  valueClass: string;
+  bandBgClass: string;
   icon: React.ReactNode;
 }
 
@@ -29,75 +28,64 @@ export function KpiStrip({ metrics, scopedEndpointSlug }: KpiStripProps) {
 
   const cards: KpiCardConfig[] = [
     {
-      label: 'TOTAL INGESTED',
+      stampCode: '01 // INGESTED',
       value: metrics.totalCount.toLocaleString(),
-      sublabel: scopedEndpointSlug ? `scope: ${scopedEndpointSlug}` : 'all pipelines',
-      accentClass: 'border-t-zinc-600',
-      valueClass: 'text-zinc-100',
-      icon: <Layers className="h-4 w-4 text-zinc-400" />,
+      sublabel: scopedEndpointSlug ? `SCOPE: ${scopedEndpointSlug}` : 'ALL PIPELINES (90D)',
+      bandBgClass: 'bg-[#EAE4D3]',
+      icon: <Layers className="h-4 w-4 text-[#0F0F0F]" />,
     },
     {
-      label: 'DELIVERED',
+      stampCode: '02 // DELIVERED',
       value: metrics.deliveredCount.toLocaleString(),
-      sublabel: `${deliveryRate}% success rate`,
-      accentClass: 'border-t-emerald-500/70',
-      valueClass: 'text-emerald-400',
-      icon: <CheckCircle2 className="h-4 w-4 text-emerald-400" />,
+      sublabel: `${deliveryRate}% DELIVERY RATE`,
+      bandBgClass: 'bg-[#2EE59D]',
+      icon: <CheckCircle2 className="h-4 w-4 text-[#0F0F0F]" />,
     },
     {
-      label: 'RETRYING',
+      stampCode: '03 // RETRYING',
       value: metrics.retryingCount.toLocaleString(),
-      sublabel: 'scheduled in celery backoff',
-      accentClass: 'border-t-amber-500/70',
-      valueClass: metrics.retryingCount > 0 ? 'text-amber-400' : 'text-zinc-200',
-      icon: <RotateCw className="h-4 w-4 text-amber-400" />,
+      sublabel: 'CELERY BACKOFF BUFFER',
+      bandBgClass: 'bg-[#FFD43B]',
+      icon: <RotateCw className="h-4 w-4 text-[#0F0F0F]" />,
     },
     {
-      label: 'DEAD-LETTER QUEUE',
+      stampCode: '04 // DEAD-LETTER',
       value: metrics.deadLetterCount.toLocaleString(),
-      sublabel: `${metrics.rejectedCount} sig rejected`,
-      accentClass: 'border-t-rose-500/70',
-      valueClass: metrics.deadLetterCount > 0 ? 'text-rose-400' : 'text-zinc-200',
-      icon: <AlertOctagon className="h-4 w-4 text-rose-400" />,
+      sublabel: `${metrics.rejectedCount} SIG REJECTED`,
+      bandBgClass: 'bg-[#FF6B6B]',
+      icon: <AlertOctagon className="h-4 w-4 text-[#0F0F0F]" />,
     },
     {
-      label: 'P95 LATENCY',
+      stampCode: '05 // P95 LATENCY',
       value: `${metrics.p95LatencyMs.toLocaleString()} ms`,
-      sublabel: 'downstream delivery p95',
-      accentClass: 'border-t-sky-500/70',
-      valueClass:
-        metrics.p95LatencyMs >= 1500
-          ? 'text-rose-400'
-          : metrics.p95LatencyMs >= 400
-            ? 'text-amber-400'
-            : 'text-sky-400',
-      icon: <Gauge className="h-4 w-4 text-sky-400" />,
+      sublabel: 'DOWNSTREAM HTTP P95',
+      bandBgClass: 'bg-[#38BDF8]',
+      icon: <Gauge className="h-4 w-4 text-[#0F0F0F]" />,
     },
   ];
 
   return (
     <section
       aria-label="Key Performance Indicators"
-      className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5"
+      className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5"
     >
       {cards.map((card) => (
-        <div
-          key={card.label}
-          className={`rounded border border-zinc-800 border-t-2 ${card.accentClass} bg-zinc-900/90 px-4 py-3`}
-        >
-          <div className="flex items-center justify-between">
-            <span className="font-mono text-[11px] font-medium tracking-wider text-zinc-400">
-              {card.label}
+        <div key={card.stampCode} className="brutal-panel flex flex-col overflow-hidden">
+          <div
+            className={`flex items-center justify-between border-b-2 border-[#0F0F0F] px-3.5 py-1.5 ${card.bandBgClass}`}
+          >
+            <span className="font-mono text-[11px] font-bold tracking-wider text-[#0F0F0F]">
+              {card.stampCode}
             </span>
             {card.icon}
           </div>
-          <div
-            className={`mt-2 font-mono text-2xl font-semibold tracking-tight tabular-nums ${card.valueClass}`}
-          >
-            {card.value}
-          </div>
-          <div className="mt-1 truncate font-mono text-[11px] text-zinc-500">
-            {card.sublabel}
+          <div className="px-4 py-3">
+            <div className="font-display text-3xl font-black tracking-tight text-[#0F0F0F] tabular-nums">
+              {card.value}
+            </div>
+            <div className="mt-1 truncate font-mono text-[11px] font-semibold uppercase text-[#0F0F0F]/70">
+              {card.sublabel}
+            </div>
           </div>
         </div>
       ))}

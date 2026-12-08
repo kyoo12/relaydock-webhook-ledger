@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  Check,
   ChevronDown,
   ChevronRight,
   Clock,
   Code2,
   Copy,
-  Check,
+  GitCompareArrows,
   RotateCcw,
   ShieldCheck,
   ShieldX,
@@ -20,6 +21,7 @@ import {
   parseJsonObject,
   prettyJson,
 } from '../utils/format';
+import { computePayloadFieldMutations } from '../utils/schemaDiff';
 import {
   EVENT_STATUS_STYLES,
   TRIGGER_SOURCE_STYLES,
@@ -47,32 +49,29 @@ function AttemptStepCard({ attempt }: { attempt: DeliveryAttemptDto }) {
     attempt.responseStatus < 300;
 
   return (
-    <div className="relative pl-6">
-      {/* Stepper rail */}
+    <div className="relative pl-9">
       <span
-        className={`absolute left-1.5 top-3 h-2.5 w-2.5 rounded-full border ${
-          isSuccess
-            ? 'border-emerald-400 bg-emerald-500/30'
-            : 'border-rose-400 bg-rose-500/30'
+        className={`absolute left-0 top-2.5 flex h-6 w-6 items-center justify-center border-2 border-[#0F0F0F] font-mono text-[11px] font-bold text-[#0F0F0F] tabular-nums ${
+          isSuccess ? 'bg-[#2EE59D]' : 'bg-[#FF6B6B]'
         }`}
-      />
-      <div className="rounded border border-zinc-800 bg-zinc-950/70 p-3">
+      >
+        #{attempt.attemptNumber}
+      </span>
+
+      <div className="brutal-card bg-white p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-xs font-semibold text-zinc-100 tabular-nums">
-              #{attempt.attemptNumber}
-            </span>
             <span
-              className={`rounded border px-1.5 py-0.5 font-mono text-[10px] font-medium ${triggerStyle.badgeClass}`}
+              className={`px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase ${triggerStyle.badgeClass}`}
             >
               {triggerStyle.label}
             </span>
             <span
-              className={`font-mono text-xs font-semibold tabular-nums ${getHttpStatusClass(attempt.responseStatus)}`}
+              className={`px-1.5 py-0.5 font-mono text-[11px] font-bold tabular-nums ${getHttpStatusClass(attempt.responseStatus)}`}
             >
               {attempt.responseStatus !== null ? `HTTP ${attempt.responseStatus}` : 'NETWORK ERR'}
             </span>
-            <span className="font-mono text-[11px] text-zinc-400 tabular-nums">
+            <span className="border border-[#0F0F0F] bg-[#EAE4D3] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#0F0F0F] tabular-nums">
               {attempt.latencyMs}ms
             </span>
           </div>
@@ -80,7 +79,7 @@ function AttemptStepCard({ attempt }: { attempt: DeliveryAttemptDto }) {
           <button
             type="button"
             onClick={() => setExpanded((prev) => !prev)}
-            className="inline-flex items-center gap-1 font-mono text-[11px] text-zinc-400 hover:text-zinc-200"
+            className="brutal-btn-sm inline-flex items-center gap-1 bg-[#EAE4D3] px-2 py-0.5 text-[11px] text-[#0F0F0F] hover:bg-[#FFD43B]"
           >
             {expanded ? (
               <>
@@ -96,36 +95,34 @@ function AttemptStepCard({ attempt }: { attempt: DeliveryAttemptDto }) {
           </button>
         </div>
 
-        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-zinc-500 tabular-nums">
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] font-medium text-[#0F0F0F]/70 tabular-nums">
           <span>{formatFullUtcDateTime(attempt.attemptedAt)}</span>
-          <span className="truncate">
-            task: {attempt.celeryTaskId ?? 'n/a'}
-          </span>
+          <span className="truncate">task: {attempt.celeryTaskId ?? 'n/a'}</span>
         </div>
 
         {attempt.errorMessage && (
-          <div className="mt-2 rounded border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 font-mono text-[11px] text-rose-300">
+          <div className="mt-2 border-2 border-[#0F0F0F] bg-[#FF6B6B] px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#0F0F0F]">
             {attempt.errorMessage}
           </div>
         )}
 
         {expanded && (
-          <div className="mt-3 space-y-2.5 border-t border-zinc-800 pt-2.5">
+          <div className="mt-3 space-y-2.5 border-t-2 border-[#0F0F0F] pt-2.5">
             <div>
-              <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+              <div className="mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#0F0F0F]">
                 Response Body
               </div>
-              <pre className="max-h-40 overflow-auto rounded border border-zinc-800 bg-zinc-900 p-2 font-mono text-[11px] text-zinc-300">
+              <pre className="max-h-36 overflow-auto border-2 border-[#0F0F0F] bg-[#121212] p-2.5 font-mono text-[11px] text-[#F4F0E6] shadow-brutal-xs">
                 {attempt.responseBody !== null && attempt.responseBody.length > 0
                   ? attempt.responseBody
                   : '(empty response body)'}
               </pre>
             </div>
             <div>
-              <div className="mb-1 font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+              <div className="mb-1 font-mono text-[10px] font-bold uppercase tracking-wider text-[#0F0F0F]">
                 Dispatched Request Payload
               </div>
-              <pre className="max-h-48 overflow-auto rounded border border-zinc-800 bg-zinc-900 p-2 font-mono text-[11px] text-zinc-300">
+              <pre className="max-h-44 overflow-auto border-2 border-[#0F0F0F] bg-[#121212] p-2.5 font-mono text-[11px] text-[#F4F0E6] shadow-brutal-xs">
                 {prettyJson(attempt.requestPayload)}
               </pre>
             </div>
@@ -167,6 +164,14 @@ export function FlightRecorderDrawer({
   }, [event, draftEventId]);
 
   const jsonValidation = useMemo(() => parseJsonObject(overrideDraft), [overrideDraft]);
+
+  const fieldMutations = useMemo(() => {
+    if (!event) return [];
+    const targetObj = jsonValidation.ok
+      ? jsonValidation.value
+      : event.transformedPayload;
+    return computePayloadFieldMutations(event.rawPayload, targetObj);
+  }, [event, jsonValidation]);
 
   if (!event && !isLoading && !error) {
     return null;
@@ -214,42 +219,42 @@ export function FlightRecorderDrawer({
   return (
     <aside
       aria-label="Flight Recorder Inspector"
-      className="flex h-full flex-col rounded border border-zinc-800 bg-zinc-900/95 shadow-2xl"
+      className="flex h-full flex-col border-[3px] border-[#0F0F0F] bg-[#F4F0E6] shadow-brutal-lg"
     >
       {/* Inspector Header */}
-      <div className="flex items-start justify-between gap-3 border-b border-zinc-800 px-4 py-3">
+      <div className="flex items-start justify-between gap-3 border-b-[3px] border-[#0F0F0F] bg-white px-4 py-3">
         <div className="min-w-0 flex-1">
           {event ? (
             <>
               <div className="flex flex-wrap items-center gap-2">
                 <span
-                  className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[11px] font-medium ${EVENT_STATUS_STYLES[event.status].pillClass}`}
+                  className={`inline-flex items-center gap-1.5 px-2 py-0.5 font-mono text-[11px] font-bold uppercase ${EVENT_STATUS_STYLES[event.status].pillClass}`}
                 >
                   <span
-                    className={`h-1.5 w-1.5 rounded-full ${EVENT_STATUS_STYLES[event.status].dotClass}`}
+                    className={`h-2 w-2 shrink-0 ${EVENT_STATUS_STYLES[event.status].dotClass}`}
                   />
                   {EVENT_STATUS_STYLES[event.status].label}
                 </span>
-                <span className="truncate text-sm font-semibold text-zinc-100">
+                <span className="truncate font-display text-base font-extrabold text-[#0F0F0F]">
                   {event.eventType}
                 </span>
                 {countdown && (
-                  <span className="inline-flex items-center gap-1 font-mono text-[11px] text-amber-400 tabular-nums">
+                  <span className="inline-flex items-center gap-1 border border-[#0F0F0F] bg-[#FFD43B] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#0F0F0F] tabular-nums">
                     <Clock className="h-3 w-3" />
-                    retry {countdown}
+                    RETRY {countdown.toUpperCase()}
                   </span>
                 )}
               </div>
-              <div className="mt-1.5 flex items-center gap-2 font-mono text-[11px] text-zinc-400">
+              <div className="mt-1.5 flex items-center gap-2 font-mono text-[11px] font-medium text-[#0F0F0F]/75">
                 <span className="truncate">{event.id}</span>
                 <button
                   type="button"
-                  onClick={handleCopyId}
-                  className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-950 px-1.5 py-0.5 text-[10px] text-zinc-400 hover:text-zinc-200"
+                  onClick={() => void handleCopyId()}
+                  className="brutal-btn-sm inline-flex items-center gap-1 bg-[#EAE4D3] px-1.5 py-0.5 text-[10px] text-[#0F0F0F] hover:bg-[#FFD43B]"
                   title="Copy full UUID"
                 >
                   {copiedId ? (
-                    <Check className="h-3 w-3 text-emerald-400" />
+                    <Check className="h-3 w-3 text-[#0F0F0F]" />
                   ) : (
                     <Copy className="h-3 w-3" />
                   )}
@@ -257,8 +262,8 @@ export function FlightRecorderDrawer({
               </div>
             </>
           ) : (
-            <div className="font-mono text-xs text-zinc-400">
-              {isLoading ? 'Loading event trace...' : 'Event inspector'}
+            <div className="font-mono text-xs font-bold uppercase text-[#0F0F0F]">
+              {isLoading ? 'LOADING EVENT TRACE...' : 'EVENT INSPECTOR'}
             </div>
           )}
         </div>
@@ -280,14 +285,14 @@ export function FlightRecorderDrawer({
                         ? 'Replay in progress'
                         : 'Replay current payload'
               }
-              className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-xs font-medium transition-colors ${
+              className={
                 !canReplay
-                  ? 'cursor-not-allowed border-zinc-800 bg-zinc-950 text-zinc-600'
-                  : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
-              }`}
+                  ? 'brutal-btn-locked inline-flex items-center gap-1.5 px-2.5 py-1 font-mono text-xs font-semibold'
+                  : 'brutal-btn-sm inline-flex items-center gap-1.5 bg-[#FFD43B] px-2.5 py-1 text-xs text-[#0F0F0F] hover:bg-[#FFE066]'
+              }
             >
               <RotateCcw
-                className={`h-3.5 w-3.5 ${isReplayLocked ? 'animate-spin text-sky-400' : ''}`}
+                className={`h-3.5 w-3.5 ${isReplayLocked ? 'animate-spin' : ''}`}
               />
               <span>{isReplayLocked ? 'QUEUING...' : 'Replay'}</span>
             </button>
@@ -296,7 +301,7 @@ export function FlightRecorderDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close inspector"
-            className="rounded border border-zinc-800 bg-zinc-950 p-1.5 text-zinc-400 hover:border-zinc-700 hover:text-zinc-200"
+            className="brutal-btn-sm bg-white p-1.5 text-[#0F0F0F] hover:bg-[#FF6B6B]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -304,7 +309,7 @@ export function FlightRecorderDrawer({
       </div>
 
       {error && (
-        <div className="m-4 rounded border border-rose-500/30 bg-rose-500/10 px-3 py-2 font-mono text-xs text-rose-300">
+        <div className="m-4 border-2 border-[#0F0F0F] bg-[#FF6B6B] px-3 py-2 font-mono text-xs font-bold text-[#0F0F0F] shadow-brutal-xs">
           {error}
         </div>
       )}
@@ -312,35 +317,39 @@ export function FlightRecorderDrawer({
       {event && (
         <>
           {/* Summary Metadata Strip */}
-          <div className="grid grid-cols-3 gap-2 border-b border-zinc-800 bg-zinc-950/60 px-4 py-2 font-mono text-[11px] tabular-nums">
+          <div className="grid grid-cols-3 gap-2 border-b-2 border-[#0F0F0F] bg-[#EAE4D3] px-4 py-2 font-mono text-[11px] tabular-nums">
             <div>
-              <span className="text-zinc-500">PIPELINE</span>
-              <div className="truncate text-zinc-200">{event.endpointSlug}</div>
+              <span className="font-bold text-[#0F0F0F]/65">PIPELINE</span>
+              <div className="truncate font-bold text-[#0F0F0F]">{event.endpointSlug}</div>
             </div>
             <div>
-              <span className="text-zinc-500">ATTEMPTS</span>
-              <div className="text-zinc-200">
+              <span className="font-bold text-[#0F0F0F]/65">ATTEMPTS</span>
+              <div className="font-bold text-[#0F0F0F]">
                 {event.attemptCount} / {event.maxRetries}
               </div>
             </div>
             <div>
-              <span className="text-zinc-500">LAST HTTP</span>
-              <div className={getHttpStatusClass(event.lastHttpStatus)}>
-                {event.lastHttpStatus ?? '—'}{' '}
-                {event.lastLatencyMs !== null ? `(${event.lastLatencyMs}ms)` : ''}
+              <span className="font-bold text-[#0F0F0F]/65">LAST HTTP</span>
+              <div className="mt-0.5">
+                <span className={`px-1.5 py-0.5 text-[10px] font-bold ${getHttpStatusClass(event.lastHttpStatus)}`}>
+                  {event.lastHttpStatus ?? '—'}
+                </span>{' '}
+                {event.lastLatencyMs !== null ? (
+                  <span className="font-bold text-[#0F0F0F]">({event.lastLatencyMs}ms)</span>
+                ) : null}
               </div>
             </div>
           </div>
 
           {/* Inspector Tabs */}
-          <div className="flex border-b border-zinc-800 px-4">
+          <div className="grid grid-cols-3 border-b-[3px] border-[#0F0F0F] bg-white font-mono text-xs">
             <button
               type="button"
               onClick={() => setActiveTab('attempts')}
-              className={`inline-flex items-center gap-1.5 border-b-2 px-3 py-2.5 font-mono text-xs font-medium transition-colors ${
+              className={`inline-flex items-center justify-center gap-1.5 border-r-2 border-[#0F0F0F] px-2 py-2.5 font-bold transition-colors ${
                 activeTab === 'attempts'
-                  ? 'border-emerald-400 text-emerald-300'
-                  : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                  ? 'bg-[#FFD43B] text-[#0F0F0F]'
+                  : 'bg-white text-[#0F0F0F]/75 hover:bg-[#FAF7EE]'
               }`}
             >
               <Terminal className="h-3.5 w-3.5" />
@@ -349,46 +358,51 @@ export function FlightRecorderDrawer({
             <button
               type="button"
               onClick={() => setActiveTab('payload')}
-              className={`inline-flex items-center gap-1.5 border-b-2 px-3 py-2.5 font-mono text-xs font-medium transition-colors ${
+              className={`inline-flex items-center justify-center gap-1.5 border-r-2 border-[#0F0F0F] px-2 py-2.5 font-bold transition-colors ${
                 activeTab === 'payload'
-                  ? 'border-emerald-400 text-emerald-300'
-                  : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                  ? 'bg-[#FFD43B] text-[#0F0F0F]'
+                  : 'bg-white text-[#0F0F0F]/75 hover:bg-[#FAF7EE]'
               }`}
             >
               <Code2 className="h-3.5 w-3.5" />
               <span>Payload &amp; Override</span>
               {isDraftDirty && (
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-400" title="Unsaved draft" />
+                <span
+                  className="h-2 w-2 border border-[#0F0F0F] bg-[#FF6B6B]"
+                  title="Unsaved draft"
+                />
               )}
             </button>
             <button
               type="button"
               onClick={() => setActiveTab('security')}
-              className={`inline-flex items-center gap-1.5 border-b-2 px-3 py-2.5 font-mono text-xs font-medium transition-colors ${
+              className={`inline-flex items-center justify-center gap-1.5 px-2 py-2.5 font-bold transition-colors ${
                 activeTab === 'security'
-                  ? 'border-emerald-400 text-emerald-300'
-                  : 'border-transparent text-zinc-400 hover:text-zinc-200'
+                  ? 'bg-[#FFD43B] text-[#0F0F0F]'
+                  : 'bg-white text-[#0F0F0F]/75 hover:bg-[#FAF7EE]'
               }`}
             >
               {event.signatureValid ? (
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+                <ShieldCheck className="h-3.5 w-3.5 text-[#0F0F0F]" />
               ) : (
-                <ShieldX className="h-3.5 w-3.5 text-rose-400" />
+                <ShieldX className="h-3.5 w-3.5 text-[#0F0F0F]" />
               )}
               <span>Security &amp; Headers</span>
             </button>
           </div>
 
           {/* Tab Body */}
-          <div className="flex-1 overflow-y-auto p-4">
+          <div className="flex-1 overflow-y-auto p-3.5">
             {activeTab === 'attempts' && (
               <div>
                 {event.status === 'REJECTED_SIGNATURE' && (
-                  <div className="mb-3 flex items-start gap-2 rounded border border-rose-500/40 bg-rose-950/40 p-3 text-xs text-rose-200">
-                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+                  <div className="mb-3 flex items-start gap-2 border-2 border-[#0F0F0F] bg-[#C4B5FD] p-3 text-xs text-[#0F0F0F] shadow-brutal-xs">
+                    <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#0F0F0F]" />
                     <div>
-                      <div className="font-semibold">HMAC-SHA256 Verification Failed</div>
-                      <p className="mt-0.5 text-rose-300/80">
+                      <div className="font-display font-extrabold uppercase">
+                        HMAC-SHA256 Verification Failed
+                      </div>
+                      <p className="mt-0.5 font-medium">
                         Zero delivery tasks were queued. Events rejected at ingress cannot be replayed.
                       </p>
                     </div>
@@ -396,13 +410,13 @@ export function FlightRecorderDrawer({
                 )}
 
                 {event.attempts.length === 0 ? (
-                  <div className="rounded border border-zinc-800 bg-zinc-950/60 p-6 text-center font-mono text-xs text-zinc-500">
+                  <div className="brutal-card bg-white p-6 text-center font-mono text-xs font-semibold text-[#0F0F0F]/75">
                     {event.status === 'PENDING' || event.status === 'PROCESSING'
-                      ? 'Waiting for Celery worker delivery attempt...'
-                      : 'No delivery attempts recorded.'}
+                      ? 'WAITING FOR CELERY WORKER DELIVERY ATTEMPT...'
+                      : 'NO DELIVERY ATTEMPTS RECORDED.'}
                   </div>
                 ) : (
-                  <div className="relative space-y-3 before:absolute before:bottom-3 before:left-[10px] before:top-3 before:w-px before:bg-zinc-800">
+                  <div className="relative space-y-3 before:absolute before:bottom-3 before:left-[11px] before:top-3 before:w-[2px] before:bg-[#0F0F0F]">
                     {event.attempts.map((attempt) => (
                       <AttemptStepCard key={attempt.id} attempt={attempt} />
                     ))}
@@ -412,35 +426,87 @@ export function FlightRecorderDrawer({
             )}
 
             {activeTab === 'payload' && (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {event.hasPayloadOverride && (
-                  <div className="rounded border border-violet-500/30 bg-violet-500/10 px-3 py-2 font-mono text-xs text-violet-300">
-                    Active transformed payload override is stored for this event.
+                  <div className="border-2 border-[#0F0F0F] bg-[#38BDF8] px-3 py-1.5 font-mono text-xs font-bold text-[#0F0F0F] shadow-brutal-xs">
+                    ACTIVE TRANSFORMED PAYLOAD OVERRIDE STORED FOR THIS EVENT
                   </div>
                 )}
 
+                {/* Visual Schema Diff Strip */}
+                <div className="brutal-card bg-[#EAE4D3] p-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-[#0F0F0F]">
+                      <GitCompareArrows className="h-3.5 w-3.5" />
+                      <span>SCHEMA DIFF // DETECTED FIELD MUTATIONS</span>
+                    </div>
+                    <span className="border border-[#0F0F0F] bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#0F0F0F] tabular-nums">
+                      {fieldMutations.length} DELTA{fieldMutations.length === 1 ? '' : 'S'}
+                    </span>
+                  </div>
+
+                  {fieldMutations.length === 0 ? (
+                    <div className="mt-2 font-mono text-[11px] font-semibold text-[#0F0F0F]/70">
+                      NO PAYLOAD MUTATIONS — IDENTICAL TO RAW INBOUND
+                    </div>
+                  ) : (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {fieldMutations.map((m) => {
+                        if (m.kind === 'added') {
+                          return (
+                            <span
+                              key={`+${m.path}`}
+                              className="border border-[#0F0F0F] bg-[#2EE59D] px-2 py-0.5 font-mono text-[11px] font-bold text-[#0F0F0F]"
+                            >
+                              + {m.path}: {m.after}
+                            </span>
+                          );
+                        }
+                        if (m.kind === 'removed') {
+                          return (
+                            <span
+                              key={`-${m.path}`}
+                              className="border border-[#0F0F0F] bg-[#FF6B6B] px-2 py-0.5 font-mono text-[11px] font-bold text-[#0F0F0F]"
+                            >
+                              - {m.path}
+                            </span>
+                          );
+                        }
+                        return (
+                          <span
+                            key={`~${m.path}`}
+                            className="border border-[#0F0F0F] bg-[#FFD43B] px-2 py-0.5 font-mono text-[11px] font-bold text-[#0F0F0F]"
+                          >
+                            ~ {m.path}: {m.before} -&gt; {m.after}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
                 <div className="grid grid-cols-1 gap-4">
                   <div>
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+                    <div className="mb-1 flex items-center justify-between">
+                      <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#0F0F0F]">
                         Raw Inbound Payload (Immutable)
                       </span>
                     </div>
-                    <pre className="h-64 overflow-auto rounded border border-zinc-800 bg-zinc-950 p-3 font-mono text-xs text-zinc-300">
+                    <pre className="h-36 overflow-auto border-2 border-[#0F0F0F] bg-[#121212] p-3 font-mono text-xs text-[#F4F0E6] shadow-brutal-xs">
                       {prettyJson(event.rawPayload)}
                     </pre>
                   </div>
 
                   <div>
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+                    <div className="mb-1 flex items-center justify-between">
+                      <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#0F0F0F]">
                         Override Payload Editor (JSON Object)
                       </span>
                       {isDraftDirty && !isRejectedSignature && (
                         <button
                           type="button"
                           onClick={handleResetDraft}
-                          className="font-mono text-[11px] text-zinc-400 underline hover:text-zinc-200"
+                          className="brutal-btn-sm bg-white px-2 py-0.5 text-[10px] text-[#0F0F0F] hover:bg-[#FFD43B]"
                         >
                           Reset Draft
                         </button>
@@ -456,16 +522,16 @@ export function FlightRecorderDrawer({
                         setIsDraftDirty(true);
                       }}
                       spellCheck={false}
-                      className={`h-64 w-full resize-none rounded border bg-zinc-950 p-3 font-mono text-xs focus:outline-none ${
+                      className={`h-36 w-full resize-none border-2 bg-[#121212] p-3 font-mono text-xs shadow-brutal-xs focus:outline-none ${
                         isRejectedSignature
-                          ? 'cursor-not-allowed border-zinc-800/80 text-zinc-500 opacity-70'
+                          ? 'cursor-not-allowed border-[#0F0F0F]/60 text-[#F4F0E6]/55'
                           : jsonValidation.ok
-                            ? 'border-zinc-800 text-zinc-100 focus:border-emerald-500/60'
-                            : 'border-rose-500/60 text-zinc-100 focus:border-rose-400'
+                            ? 'border-[#0F0F0F] text-[#F4F0E6] focus:border-[#0F0F0F] focus:ring-2 focus:ring-[#FFD43B]'
+                            : 'border-[#FF6B6B] text-[#F4F0E6] focus:ring-2 focus:ring-[#FF6B6B]'
                       }`}
                     />
                     {isRejectedSignature && (
-                      <p className="mt-1.5 font-mono text-[11px] text-zinc-500">
+                      <p className="mt-1.5 font-mono text-[11px] font-semibold text-[#0F0F0F]/75">
                         Cannot override or replay events with rejected HMAC signatures
                       </p>
                     )}
@@ -473,13 +539,13 @@ export function FlightRecorderDrawer({
                 </div>
 
                 {!jsonValidation.ok && (
-                  <div className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-2 font-mono text-xs text-rose-300">
+                  <div className="border-2 border-[#0F0F0F] bg-[#FF6B6B] px-3 py-2 font-mono text-xs font-bold text-[#0F0F0F] shadow-brutal-xs">
                     JSON Error: {jsonValidation.error}
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800 pt-3">
-                  <span className="font-mono text-[11px] text-zinc-500">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t-2 border-[#0F0F0F] pt-2.5">
+                  <span className="font-mono text-[11px] font-semibold text-[#0F0F0F]/75">
                     {isDraftDirty
                       ? 'Draft preserved during live 3s telemetry polling.'
                       : 'Synced with stored payload.'}
@@ -488,14 +554,14 @@ export function FlightRecorderDrawer({
                     type="button"
                     disabled={!canOverrideReplay}
                     onClick={() => void handleSaveOverrideAndReplay()}
-                    className={`inline-flex items-center gap-1.5 rounded border px-3 py-1.5 font-mono text-xs font-medium transition-colors ${
+                    className={
                       !canOverrideReplay
-                        ? 'cursor-not-allowed border-zinc-800 bg-zinc-950 text-zinc-600'
-                        : 'border-violet-500/40 bg-violet-500/15 text-violet-200 hover:bg-violet-500/25'
-                    }`}
+                        ? 'brutal-btn-locked inline-flex items-center gap-1.5 px-3 py-1.5 font-mono text-xs font-semibold'
+                        : 'brutal-btn-sm inline-flex items-center gap-1.5 bg-[#2EE59D] px-3 py-1.5 text-xs text-[#0F0F0F] hover:bg-[#52F2B2]'
+                    }
                   >
                     <RotateCcw
-                      className={`h-3.5 w-3.5 ${isReplayLocked ? 'animate-spin text-sky-400' : ''}`}
+                      className={`h-3.5 w-3.5 ${isReplayLocked ? 'animate-spin' : ''}`}
                     />
                     <span>
                       {isReplayLocked ? 'Queuing Replay...' : 'Save Override & Replay'}
@@ -507,40 +573,46 @@ export function FlightRecorderDrawer({
 
             {activeTab === 'security' && (
               <div className="space-y-4">
-                <div className="rounded border border-zinc-800 bg-zinc-950/70 p-3">
+                <div className="brutal-card bg-white p-3.5">
                   <div className="flex items-center justify-between">
-                    <span className="font-mono text-xs text-zinc-400">
+                    <span className="font-mono text-xs font-bold uppercase text-[#0F0F0F]">
                       HMAC-SHA256 Signature
                     </span>
                     {event.signatureValid ? (
-                      <span className="inline-flex items-center gap-1.5 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[11px] text-emerald-300">
+                      <span className="inline-flex items-center gap-1.5 border-2 border-[#0F0F0F] bg-[#2EE59D] px-2 py-0.5 font-mono text-[11px] font-bold text-[#0F0F0F]">
                         <ShieldCheck className="h-3.5 w-3.5" />
                         VERIFIED
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1.5 rounded border border-rose-500/40 bg-rose-500/10 px-2 py-0.5 font-mono text-[11px] text-rose-300">
+                      <span className="inline-flex items-center gap-1.5 border-2 border-[#0F0F0F] bg-[#C4B5FD] px-2 py-0.5 font-mono text-[11px] font-bold text-[#0F0F0F]">
                         <ShieldX className="h-3.5 w-3.5" />
                         SIGNATURE MISMATCH
                       </span>
                     )}
                   </div>
 
-                  <dl className="mt-3 space-y-2 border-t border-zinc-800 pt-3 font-mono text-xs">
+                  <dl className="mt-3 space-y-2 border-t-2 border-[#0F0F0F] pt-3 font-mono text-xs">
                     <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between">
-                      <dt className="text-zinc-500">Idempotency Key</dt>
-                      <dd className="break-all text-zinc-200">{event.idempotencyKey}</dd>
+                      <dt className="font-bold text-[#0F0F0F]/65">Idempotency Key</dt>
+                      <dd className="break-all font-semibold text-[#0F0F0F]">
+                        {event.idempotencyKey}
+                      </dd>
                     </div>
                     <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between">
-                      <dt className="text-zinc-500">Signing Secret</dt>
-                      <dd className="text-zinc-300">{event.endpoint.signingSecretMasked}</dd>
+                      <dt className="font-bold text-[#0F0F0F]/65">Signing Secret</dt>
+                      <dd className="font-semibold text-[#0F0F0F]">
+                        {event.endpoint.signingSecretMasked}
+                      </dd>
                     </div>
                     <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between">
-                      <dt className="text-zinc-500">Target URL</dt>
-                      <dd className="break-all text-zinc-300">{event.endpoint.targetUrl}</dd>
+                      <dt className="font-bold text-[#0F0F0F]/65">Target URL</dt>
+                      <dd className="break-all font-semibold text-[#0F0F0F]">
+                        {event.endpoint.targetUrl}
+                      </dd>
                     </div>
                     <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between">
-                      <dt className="text-zinc-500">Received At</dt>
-                      <dd className="text-zinc-300 tabular-nums">
+                      <dt className="font-bold text-[#0F0F0F]/65">Received At</dt>
+                      <dd className="font-semibold text-[#0F0F0F] tabular-nums">
                         {formatFullUtcDateTime(event.receivedAt)}
                       </dd>
                     </div>
@@ -548,18 +620,23 @@ export function FlightRecorderDrawer({
                 </div>
 
                 <div>
-                  <h4 className="mb-2 font-mono text-[11px] uppercase tracking-wider text-zinc-400">
+                  <h4 className="mb-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#0F0F0F]">
                     Inbound Request Headers ({Object.keys(event.requestHeaders).length})
                   </h4>
-                  <div className="overflow-hidden rounded border border-zinc-800 bg-zinc-950">
+                  <div className="brutal-card overflow-hidden bg-white">
                     <table className="w-full border-collapse text-left font-mono text-xs">
-                      <tbody className="divide-y divide-zinc-800/80">
-                        {Object.entries(event.requestHeaders).map(([key, val]) => (
-                          <tr key={key}>
-                            <td className="w-1/3 px-3 py-2 align-top text-zinc-400">
+                      <tbody>
+                        {Object.entries(event.requestHeaders).map(([key, val], idx, arr) => (
+                          <tr
+                            key={key}
+                            className={idx < arr.length - 1 ? 'border-b-2 border-[#0F0F0F]' : ''}
+                          >
+                            <td className="w-1/3 bg-[#EAE4D3] px-3 py-2 align-top font-bold text-[#0F0F0F]">
                               {key}
                             </td>
-                            <td className="break-all px-3 py-2 text-zinc-200">{val}</td>
+                            <td className="break-all bg-white px-3 py-2 font-medium text-[#0F0F0F]">
+                              {val}
+                            </td>
                           </tr>
                         ))}
                       </tbody>

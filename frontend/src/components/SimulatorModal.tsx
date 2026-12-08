@@ -30,7 +30,7 @@ interface ScenarioCard {
   title: string;
   subtitle: string;
   badge: string;
-  accentClass: string;
+  badgeBgClass: string;
   icon: React.ReactNode;
 }
 
@@ -40,40 +40,40 @@ const SCENARIO_CARDS: ScenarioCard[] = [
     title: 'Healthy 200',
     subtitle: '30–65ms downstream ACK on attempt #1',
     badge: '200 OK',
-    accentClass: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
-    icon: <CheckCircle2 className="h-4 w-4 text-emerald-400" />,
+    badgeBgClass: 'bg-[#2EE59D]',
+    icon: <CheckCircle2 className="h-4 w-4 text-[#0F0F0F]" />,
   },
   {
     mode: 'flaky_recover_on_3',
     title: 'Flaky 503 -> Recover on #3',
     subtitle: 'Fails attempts #1–#2 with 503, recovers on #3 via Celery backoff',
     badge: '503 -> 200',
-    accentClass: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
-    icon: <RotateCw className="h-4 w-4 text-amber-400" />,
+    badgeBgClass: 'bg-[#FFD43B]',
+    icon: <RotateCw className="h-4 w-4 text-[#0F0F0F]" />,
   },
   {
     mode: 'permanent_500_dlq',
     title: 'Permanent 500 -> Dead-Letter',
     subtitle: 'Exhausts maxRetries and moves to DEAD_LETTER queue',
     badge: '500 -> DLQ',
-    accentClass: 'border-rose-500/40 bg-rose-500/10 text-rose-300',
-    icon: <AlertTriangle className="h-4 w-4 text-rose-400" />,
+    badgeBgClass: 'bg-[#FF6B6B]',
+    icon: <AlertTriangle className="h-4 w-4 text-[#0F0F0F]" />,
   },
   {
     mode: 'slow_timeout',
     title: 'Slow Timeout',
     subtitle: 'Simulates 6.2s upstream stall triggering client timeout',
     badge: '6.2s STALL',
-    accentClass: 'border-sky-500/40 bg-sky-500/10 text-sky-300',
-    icon: <Hourglass className="h-4 w-4 text-sky-400" />,
+    badgeBgClass: 'bg-[#38BDF8]',
+    icon: <Hourglass className="h-4 w-4 text-[#0F0F0F]" />,
   },
   {
     mode: 'invalid_signature',
     title: 'Invalid HMAC 401',
     subtitle: 'Tampers X-RelayDock-Signature so ingress rejects before queue',
     badge: '401 REJECT',
-    accentClass: 'border-rose-500/40 bg-rose-950/50 text-rose-300',
-    icon: <ShieldAlert className="h-4 w-4 text-rose-400" />,
+    badgeBgClass: 'bg-[#C4B5FD]',
+    icon: <ShieldAlert className="h-4 w-4 text-[#0F0F0F]" />,
   },
 ];
 
@@ -198,16 +198,22 @@ export function SimulatorModal({
       role="dialog"
       aria-modal="true"
       aria-label="Webhook Chaos Simulator"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F0F0F]/55 p-4"
     >
-      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded border border-zinc-800 bg-zinc-900 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-zinc-800 px-5 py-3.5">
-          <div className="flex items-center gap-2.5">
-            <Flame className="h-4 w-4 text-emerald-400" />
-            <h2 className="text-sm font-semibold tracking-tight text-zinc-100">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden border-[3px] border-[#0F0F0F] bg-[#F4F0E6] shadow-brutal-lg"
+      >
+        <div className="flex items-center justify-between border-b-[3px] border-[#0F0F0F] bg-white px-5 py-3.5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex h-7 w-7 items-center justify-center border-2 border-[#0F0F0F] bg-[#FFD43B]">
+              <Flame className="h-4 w-4 text-[#0F0F0F]" />
+            </div>
+            <h2 className="font-display text-base font-black uppercase tracking-tight text-[#0F0F0F]">
               Webhook Chaos Simulator
             </h2>
-            <span className="rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5 font-mono text-[10px] text-zinc-400">
+            <span className="border-2 border-[#0F0F0F] bg-[#EAE4D3] px-2 py-0.5 font-mono text-[10px] font-bold text-[#0F0F0F]">
               POST /api/v1/simulator/emit
             </span>
           </div>
@@ -215,24 +221,27 @@ export function SimulatorModal({
             type="button"
             onClick={onClose}
             aria-label="Close simulator"
-            className="rounded border border-zinc-800 bg-zinc-950 p-1 text-zinc-400 hover:text-zinc-200"
+            className="brutal-btn-sm bg-white p-1 text-[#0F0F0F] hover:bg-[#FF6B6B]"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="flex-1 space-y-4 overflow-y-auto p-5">
+        <form
+          onSubmit={(e) => void handleSubmit(e)}
+          className="flex-1 space-y-4 overflow-y-auto p-5"
+        >
           {error && (
-            <div className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-2 font-mono text-xs text-rose-300">
+            <div className="border-2 border-[#0F0F0F] bg-[#FF6B6B] px-3 py-2 font-mono text-xs font-bold text-[#0F0F0F] shadow-brutal-xs">
               {error}
             </div>
           )}
 
           <div>
-            <div className="mb-2 font-mono text-[11px] uppercase tracking-wider text-zinc-400">
-              1. Select Chaos Scenario
+            <div className="mb-2 font-mono text-[11px] font-bold uppercase tracking-wider text-[#0F0F0F]">
+              01 // Select Chaos Scenario
             </div>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {SCENARIO_CARDS.map((card) => {
                 const selected = behaviorMode === card.mode;
                 return (
@@ -240,24 +249,24 @@ export function SimulatorModal({
                     key={card.mode}
                     type="button"
                     onClick={() => setBehaviorMode(card.mode)}
-                    className={`flex flex-col items-start rounded border p-3 text-left transition-colors ${
+                    className={`flex flex-col items-start p-3 text-left transition-all duration-75 ${
                       selected
-                        ? 'border-emerald-500/60 bg-zinc-800/90 ring-1 ring-emerald-500/30'
-                        : 'border-zinc-800 bg-zinc-950/70 hover:border-zinc-700 hover:bg-zinc-900'
+                        ? 'border-2 border-[#0F0F0F] bg-[#FFD43B] text-[#0F0F0F] shadow-none translate-x-[2px] translate-y-[2px]'
+                        : 'brutal-card bg-white text-[#0F0F0F] hover:bg-[#FAF7EE]'
                     }`}
                   >
                     <div className="flex w-full items-center justify-between gap-2">
                       {card.icon}
                       <span
-                        className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${card.accentClass}`}
+                        className={`border border-[#0F0F0F] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[#0F0F0F] ${card.badgeBgClass}`}
                       >
                         {card.badge}
                       </span>
                     </div>
-                    <div className="mt-2 text-xs font-semibold text-zinc-100">
+                    <div className="mt-2 font-display text-xs font-extrabold text-[#0F0F0F]">
                       {card.title}
                     </div>
-                    <div className="mt-1 text-[11px] leading-snug text-zinc-400">
+                    <div className="mt-1 text-[11px] font-medium leading-snug text-[#0F0F0F]/80">
                       {card.subtitle}
                     </div>
                   </button>
@@ -268,13 +277,13 @@ export function SimulatorModal({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-zinc-400">
-                2. Target Pipeline
+              <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-[#0F0F0F]">
+                02 // Target Pipeline
               </label>
               <select
                 value={selectedSlug}
                 onChange={(e) => handleEndpointChange(e.target.value)}
-                className="h-9 w-full rounded border border-zinc-800 bg-zinc-950 px-3 font-mono text-xs text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
+                className="brutal-input h-9 w-full px-3 font-mono text-xs font-medium"
               >
                 {selectableEndpoints.map((ep) => (
                   <option key={ep.id} value={ep.slug}>
@@ -285,26 +294,26 @@ export function SimulatorModal({
             </div>
 
             <div>
-              <label className="mb-1.5 block font-mono text-[11px] uppercase tracking-wider text-zinc-400">
-                3. Event Type
+              <label className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-[#0F0F0F]">
+                03 // Event Type
               </label>
               <input
                 type="text"
                 value={eventType}
                 onChange={(e) => setEventType(e.target.value)}
                 placeholder="payment.settled"
-                className="h-9 w-full rounded border border-zinc-800 bg-zinc-950 px-3 font-mono text-xs text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
+                className="brutal-input h-9 w-full px-3 font-mono text-xs font-medium"
               />
             </div>
           </div>
 
           <div>
             <div className="mb-1.5 flex items-center justify-between">
-              <label className="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
-                4. Signed Payload Preview (JSON)
+              <label className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#0F0F0F]">
+                04 // Signed Payload Preview (JSON)
               </label>
               {!jsonCheck.ok && (
-                <span className="font-mono text-[11px] text-rose-400">
+                <span className="border border-[#0F0F0F] bg-[#FF6B6B] px-1.5 py-0.5 font-mono text-[11px] font-bold text-[#0F0F0F]">
                   {jsonCheck.error}
                 </span>
               )}
@@ -314,32 +323,32 @@ export function SimulatorModal({
               onChange={(e) => setPayloadText(e.target.value)}
               spellCheck={false}
               rows={8}
-              className={`w-full rounded border bg-zinc-950 p-3 font-mono text-xs text-zinc-200 focus:outline-none ${
+              className={`w-full border-2 bg-[#121212] p-3 font-mono text-xs text-[#F4F0E6] shadow-brutal-xs focus:outline-none ${
                 jsonCheck.ok
-                  ? 'border-zinc-800 focus:border-emerald-500/50'
-                  : 'border-rose-500/60'
+                  ? 'border-[#0F0F0F] focus:ring-2 focus:ring-[#FFD43B]'
+                  : 'border-[#FF6B6B]'
               }`}
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 border-t border-zinc-800 pt-3">
+          <div className="flex items-center justify-end gap-2.5 border-t-2 border-[#0F0F0F] pt-3">
             <button
               type="button"
               onClick={onClose}
-              className="rounded border border-zinc-800 bg-zinc-950 px-3.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800"
+              className="brutal-btn-sm bg-white px-3.5 py-1.5 text-xs text-[#0F0F0F] hover:bg-[#EAE4D3]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !selectedSlug || !jsonCheck.ok}
-              className={`inline-flex items-center gap-1.5 rounded border px-4 py-1.5 font-mono text-xs font-medium transition-colors ${
+              className={
                 isSubmitting || !selectedSlug || !jsonCheck.ok
-                  ? 'cursor-not-allowed border-zinc-800 bg-zinc-950 text-zinc-600'
-                  : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
-              }`}
+                  ? 'brutal-btn-locked inline-flex items-center gap-1.5 px-4 py-1.5 font-mono text-xs font-semibold'
+                  : 'brutal-btn inline-flex items-center gap-1.5 bg-[#2EE59D] px-4 py-1.5 font-display text-xs font-extrabold uppercase text-[#0F0F0F] hover:bg-[#52F2B2]'
+              }
             >
-              <Zap className="h-3.5 w-3.5 text-emerald-400" />
+              <Zap className="h-3.5 w-3.5" />
               <span>{isSubmitting ? 'EMITTING...' : 'Emit Signed Webhook'}</span>
             </button>
           </div>

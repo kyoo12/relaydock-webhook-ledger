@@ -4,34 +4,75 @@
 
 @layer base {
   html {
-    color-scheme: dark;
+    color-scheme: light;
   }
 
   body {
-    @apply bg-zinc-950 text-zinc-100 font-sans;
-    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    @apply bg-[#F4F0E6] text-[#0F0F0F] font-sans antialiased;
+    background-image: radial-gradient(rgba(15, 15, 15, 0.13) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  .font-mono,
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: #27272a #09090b;
+    scrollbar-color: #0F0F0F #EAE4D3;
   }
 
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 10px;
+    height: 10px;
   }
 
   ::-webkit-scrollbar-track {
-    background: #09090b;
+    background: #EAE4D3;
+    border-left: 2px solid #0F0F0F;
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #27272a;
-    border-radius: 2px;
+    background: #0F0F0F;
+    border: 2px solid #EAE4D3;
+    border-radius: 0px;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #3f3f46;
+    background: #272727;
+  }
+}
+
+@layer components {
+  .brutal-panel {
+    @apply bg-white border-[3px] border-[#0F0F0F] shadow-brutal rounded-none;
+  }
+
+  .brutal-card {
+    @apply bg-white border-2 border-[#0F0F0F] shadow-brutal-sm rounded-none;
+  }
+
+  .brutal-btn {
+    @apply border-2 border-[#0F0F0F] shadow-brutal rounded-none font-sans font-bold transition-all duration-75
+           hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-brutal-sm
+           active:translate-x-[4px] active:translate-y-[4px] active:shadow-none
+           focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F0F0F];
+  }
+
+  .brutal-btn-sm {
+    @apply border-2 border-[#0F0F0F] shadow-brutal-xs rounded-none font-mono font-semibold transition-all duration-75
+           hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-[1px_1px_0px_0px_#0F0F0F]
+           active:translate-x-[2px] active:translate-y-[2px] active:shadow-none
+           focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F0F0F];
+  }
+
+  .brutal-btn-locked {
+    @apply border-2 border-[#0F0F0F]/45 bg-[#E2DDD0] text-[#6B665C] shadow-none translate-x-[2px] translate-y-[2px] rounded-none cursor-not-allowed;
+  }
+
+  .brutal-input {
+    @apply bg-white border-2 border-[#0F0F0F] rounded-none text-[#0F0F0F] placeholder:text-[#6B665C]
+           focus:bg-[#FFFDF5] focus:shadow-brutal-sm focus:outline-none;
   }
 }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, X } from 'lucide-react';
+import { AlertCircle, Info, X } from 'lucide-react';
 import {
   ApiError,
   createEndpoint,
@@ -29,6 +29,8 @@ import type {
   WebhookEventSummaryDto,
 } from './types';
 
+const PAGE_SIZE = 50;
+
 const EMPTY_METRICS: EventMetricsDto = {
   totalCount: 0,
   deliveredCount: 0,
@@ -52,6 +54,7 @@ export function App() {
   const [statusFilter, setStatusFilter] = useState<StatusFilterValue>('ALL');
   const [endpointSlug, setEndpointSlug] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [pageOffset, setPageOffset] = useState<number>(0);
 
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [selectedEventDetail, setSelectedEventDetail] =
@@ -107,8 +110,8 @@ export function App() {
           status: statusFilter,
           endpointSlug: endpointSlug || undefined,
           search: searchQuery || undefined,
-          limit: 100,
-          offset: 0,
+          limit: PAGE_SIZE,
+          offset: pageOffset,
         },
         signal,
       )
@@ -144,17 +147,15 @@ export function App() {
       await Promise.allSettled([healthTask, eventsTask, detailTask]);
       setIsRefreshing(false);
     },
-    [statusFilter, endpointSlug, searchQuery],
+    [statusFilter, endpointSlug, searchQuery, pageOffset],
   );
 
-  // Initial endpoints load
   useEffect(() => {
     const controller = new AbortController();
     void loadEndpoints(controller.signal);
     return () => controller.abort();
   }, [loadEndpoints]);
 
-  // Refresh immediately when filters change + poll every 3s if live polling enabled
   useEffect(() => {
     const controller = new AbortController();
     void refreshControlPlane(controller.signal);
@@ -173,7 +174,6 @@ export function App() {
     };
   }, [refreshControlPlane, isLivePolling]);
 
-  // 1s UI clock tick for live nextRetryAt countdowns
   useEffect(() => {
     const timer = window.setInterval(() => {
       setNowMs(Date.now());
@@ -181,7 +181,55 @@ export function App() {
     return () => window.clearInterval(timer);
   }, []);
 
-  // Load event detail immediately when user selects a row
+  const handleCloseInspector = useCallback(() => {
+    setSelectedEventId(null);
+    setSelectedEventDetail(null);
+    setDetailError(null);
+  }, []);
+
+  // Global Escape key listener closing top-most modal/drawer first
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (isSimulatorOpen) {
+        setIsSimulatorOpen(false);
+        return;
+      }
+      if (isPipelinesOpen) {
+        setIsPipelinesOpen(false);
+        return;
+      }
+      if (selectedEventIdRef.current !== null) {
+        handleCloseInspector();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isSimulatorOpen, isPipelinesOpen, handleCloseInspector]);
+
+  const handleStatusFilterChange = useCallback((nextStatus: StatusFilterValue) => {
+    setStatusFilter(nextStatus);
+    setPageOffset(0);
+  }, []);
+
+  const handleEndpointSlugChange = useCallback((nextSlug: string) => {
+    setEndpointSlug(nextSlug);
+    setPageOffset(0);
+  }, []);
+
+  const handleSearchQueryChange = useCallback((nextSearch: string) => {
+    setSearchQuery(nextSearch);
+    setPageOffset(0);
+  }, []);
+
+  const handleResetFilters = useCallback(() => {
+    setStatusFilter('ALL');
+    setEndpointSlug('');
+    setSearchQuery('');
+    setPageOffset(0);
+  }, []);
+
   const handleSelectEvent = useCallback(async (eventId: string) => {
     setSelectedEventId(eventId);
     setDetailError(null);
@@ -200,12 +248,6 @@ export function App() {
         setDetailLoading(false);
       }
     }
-  }, []);
-
-  const handleCloseInspector = useCallback(() => {
-    setSelectedEventId(null);
-    setSelectedEventDetail(null);
-    setDetailError(null);
   }, []);
 
   const handleReplayEvent = useCallback(
@@ -229,8 +271,8 @@ export function App() {
         setActionBanner({
           kind: 'info',
           text: overridePayload
-            ? `Override saved & replay queued for ${eventId.slice(0, 8)}`
-            : `Replay queued for ${eventId.slice(0, 8)}`,
+            ? `OVERRIDE SAVED & REPLAY QUEUED FOR ${eventId.slice(0, 8)}`
+            : `REPLAY QUEUED FOR ${eventId.slice(0, 8)}`,
         });
         await refreshControlPlane();
         return true;
@@ -261,9 +303,10 @@ export function App() {
       try {
         const res = await emitSimulatedWebhook(payload);
         setIsSimulatorOpen(false);
+        setPageOffset(0);
         setActionBanner({
           kind: 'info',
-          text: `Emitted ${payload.behaviorMode} -> ${res.status} (${res.eventId.slice(0, 8)})`,
+          text: `EMITTED ${payload.behaviorMode.toUpperCase()} -> ${res.status} (${res.eventId.slice(0, 8)})`,
         });
         await refreshControlPlane();
         await handleSelectEvent(res.eventId);
@@ -284,7 +327,7 @@ export function App() {
       await loadEndpoints();
       setActionBanner({
         kind: 'info',
-        text: `Pipeline "${payload.slug}" created`,
+        text: `PIPELINE "${payload.slug}" CREATED`,
       });
       return created;
     },
@@ -302,7 +345,7 @@ export function App() {
   );
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100">
+    <div className="min-h-screen text-[#0F0F0F]">
       <TelemetryBar
         health={health}
         healthError={healthError}
@@ -321,29 +364,34 @@ export function App() {
         <KpiStrip metrics={metrics} scopedEndpointSlug={endpointSlug} />
 
         {(eventsError || actionBanner) && (
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {eventsError && (
-              <div className="flex items-center justify-between rounded border border-rose-500/40 bg-rose-500/10 px-3 py-2 font-mono text-xs text-rose-300">
+              <div className="flex items-center justify-between border-2 border-[#0F0F0F] bg-[#FF6B6B] px-3.5 py-2 font-mono text-xs font-bold text-[#0F0F0F] shadow-brutal-sm">
                 <div className="flex items-center gap-2">
                   <AlertCircle className="h-4 w-4 shrink-0" />
-                  <span>Ledger API Error: {eventsError}</span>
+                  <span>LEDGER API ERROR // {eventsError}</span>
                 </div>
               </div>
             )}
             {actionBanner && (
               <div
-                className={`flex items-center justify-between rounded border px-3 py-2 font-mono text-xs ${
-                  actionBanner.kind === 'error'
-                    ? 'border-rose-500/40 bg-rose-500/10 text-rose-300'
-                    : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                className={`flex items-center justify-between border-2 border-[#0F0F0F] px-3.5 py-2 font-mono text-xs font-bold text-[#0F0F0F] shadow-brutal-sm ${
+                  actionBanner.kind === 'error' ? 'bg-[#FF6B6B]' : 'bg-[#FFD43B]'
                 }`}
               >
-                <span>{actionBanner.text}</span>
+                <div className="flex items-center gap-2">
+                  {actionBanner.kind === 'error' ? (
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                  ) : (
+                    <Info className="h-4 w-4 shrink-0" />
+                  )}
+                  <span>{actionBanner.text}</span>
+                </div>
                 <button
                   type="button"
                   onClick={() => setActionBanner(null)}
                   aria-label="Dismiss message"
-                  className="text-zinc-400 hover:text-zinc-200"
+                  className="border border-[#0F0F0F] bg-white p-0.5 text-[#0F0F0F] hover:bg-[#EAE4D3]"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -358,27 +406,32 @@ export function App() {
           searchQuery={searchQuery}
           endpoints={endpoints}
           totalMatched={totalMatched}
-          onStatusChange={setStatusFilter}
-          onEndpointSlugChange={setEndpointSlug}
-          onSearchChange={setSearchQuery}
+          onStatusChange={handleStatusFilterChange}
+          onEndpointSlugChange={handleEndpointSlugChange}
+          onSearchChange={handleSearchQueryChange}
+          onResetFilters={handleResetFilters}
         />
 
         <div
           className={`grid gap-4 ${
             selectedEventId
-              ? 'grid-cols-1 lg:grid-cols-[minmax(0,1fr)_500px] xl:grid-cols-[minmax(0,1fr)_580px]'
+              ? 'grid-cols-1 lg:grid-cols-[minmax(0,1fr)_480px] xl:grid-cols-[minmax(0,1fr)_540px]'
               : 'grid-cols-1'
           }`}
         >
           <div className="min-w-0">
             <EventLedgerTable
               events={events}
+              totalCount={totalMatched}
+              offset={pageOffset}
+              pageSize={PAGE_SIZE}
               selectedEventId={selectedEventId}
               pendingReplayIds={pendingReplayIds}
               nowMs={nowMs}
               isLoading={eventsLoading}
               onSelectEvent={(id) => void handleSelectEvent(id)}
               onReplayEvent={(id) => void handleReplayEvent(id)}
+              onPageChange={setPageOffset}
               onOpenSimulator={() => {
                 setSimulatorError(null);
                 setIsSimulatorOpen(true);
@@ -387,7 +440,7 @@ export function App() {
           </div>
 
           {selectedEventId && (
-            <div className="min-w-0 lg:sticky lg:top-[76px] lg:h-[calc(100vh-96px)]">
+            <div className="min-w-0 lg:sticky lg:top-[78px] lg:h-[calc(100vh-94px)]">
               <FlightRecorderDrawer
                 event={selectedEventDetail}
                 isLoading={detailLoading}

@@ -1,4 +1,4 @@
-import { RotateCcw, ShieldAlert, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, RotateCcw, ShieldAlert } from 'lucide-react';
 import type { WebhookEventSummaryDto } from '../types';
 import {
   computeLatencyBarPercent,
@@ -16,46 +16,58 @@ import {
 
 interface EventLedgerTableProps {
   events: WebhookEventSummaryDto[];
+  totalCount: number;
+  offset: number;
+  pageSize: number;
   selectedEventId: string | null;
   pendingReplayIds: ReadonlySet<string>;
   nowMs: number;
   isLoading: boolean;
   onSelectEvent: (eventId: string) => void;
   onReplayEvent: (eventId: string) => void;
+  onPageChange: (nextOffset: number) => void;
   onOpenSimulator: () => void;
 }
 
 export function EventLedgerTable({
   events,
+  totalCount,
+  offset,
+  pageSize,
   selectedEventId,
   pendingReplayIds,
   nowMs,
   isLoading,
   onSelectEvent,
   onReplayEvent,
+  onPageChange,
   onOpenSimulator,
 }: EventLedgerTableProps) {
   if (isLoading && events.length === 0) {
     return (
-      <div className="rounded border border-zinc-800 bg-zinc-900/90 p-10 text-center font-mono text-xs text-zinc-400">
-        Loading webhook ledger...
+      <div className="brutal-panel p-10 text-center font-mono text-xs font-semibold uppercase text-[#0F0F0F]">
+        LOADING WEBHOOK FLIGHT LEDGER...
       </div>
     );
   }
 
   if (events.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded border border-zinc-800 bg-zinc-900/90 px-6 py-14 text-center">
-        <p className="font-mono text-sm font-medium text-zinc-200">
+      <div className="brutal-panel flex flex-col items-center justify-center px-6 py-14 text-center">
+        <p className="font-display text-base font-extrabold uppercase text-[#0F0F0F]">
           No webhook events match the current filter
         </p>
-        <p className="mt-1.5 max-w-md text-xs text-zinc-400">
-          Ingest a signed webhook to <code className="font-mono text-zinc-300">/api/v1/ingest/&lt;slug&gt;</code> or launch the Chaos Simulator to test retries, dead-lettering, and HMAC rejection.
+        <p className="mt-2 max-w-md text-xs font-medium text-[#0F0F0F]/75">
+          Ingest a signed webhook to{' '}
+          <code className="border border-[#0F0F0F] bg-[#EAE4D3] px-1 py-0.5 font-mono text-[#0F0F0F]">
+            /api/v1/ingest/&lt;slug&gt;
+          </code>{' '}
+          or launch the Chaos Simulator to test retries, dead-lettering, and HMAC rejection.
         </p>
         <button
           type="button"
           onClick={onOpenSimulator}
-          className="mt-4 inline-flex items-center gap-1.5 rounded border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/25"
+          className="brutal-btn mt-4 inline-flex items-center gap-1.5 bg-[#FFD43B] px-4 py-2 font-display text-xs font-extrabold uppercase text-[#0F0F0F]"
         >
           Open Chaos Simulator
         </button>
@@ -63,23 +75,33 @@ export function EventLedgerTable({
     );
   }
 
+  const rangeStart = totalCount === 0 ? 0 : offset + 1;
+  const rangeEnd = Math.min(offset + events.length, totalCount);
+  const canPrev = offset > 0;
+  const canNext = offset + pageSize < totalCount;
+  const isSplitView = selectedEventId !== null;
+
   return (
-    <div className="overflow-hidden rounded border border-zinc-800 bg-zinc-900/90">
+    <div className="brutal-panel overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="border-b border-zinc-800 bg-zinc-950/70 font-mono text-[11px] uppercase tracking-wider text-zinc-500">
-              <th className="px-3 py-2.5 font-medium">Status</th>
-              <th className="px-3 py-2.5 font-medium">Event / ID</th>
-              <th className="px-3 py-2.5 font-medium">Pipeline</th>
-              <th className="px-3 py-2.5 font-medium">HTTP &amp; Latency</th>
-              <th className="px-3 py-2.5 font-medium">Attempts &amp; Retry</th>
-              <th className="px-3 py-2.5 font-medium">Received (UTC)</th>
-              <th className="px-3 py-2.5 text-right font-medium">Action</th>
+            <tr className="border-b-[3px] border-[#0F0F0F] bg-[#EAE4D3] font-sans text-[11px] font-bold uppercase tracking-wider text-[#0F0F0F]">
+              <th className="px-3 py-2.5">Status</th>
+              <th className="px-3 py-2.5">Event / ID</th>
+              <th className="px-3 py-2.5">Pipeline</th>
+              <th className="px-3 py-2.5">HTTP &amp; Latency</th>
+              <th className={`px-3 py-2.5 ${isSplitView ? 'hidden 2xl:table-cell' : ''}`}>
+                Attempts &amp; Retry
+              </th>
+              <th className={`px-3 py-2.5 ${isSplitView ? 'hidden 2xl:table-cell' : ''}`}>
+                Received (UTC)
+              </th>
+              <th className="px-3 py-2.5 text-right">Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-800/80 text-xs">
-            {events.map((ev) => {
+          <tbody className="text-xs text-[#0F0F0F]">
+            {events.map((ev, index) => {
               const statusStyle = EVENT_STATUS_STYLES[ev.status];
               const isSelected = selectedEventId === ev.id;
               const isReplayLocked = pendingReplayIds.has(ev.id);
@@ -91,48 +113,52 @@ export function EventLedgerTable({
               const countdown =
                 ev.status === 'RETRYING' ? formatCountdown(ev.nextRetryAt, nowMs) : null;
               const latencyPct = computeLatencyBarPercent(ev.lastLatencyMs);
+              const isLastRow = index === events.length - 1;
 
               return (
                 <tr
                   key={ev.id}
                   onClick={() => onSelectEvent(ev.id)}
                   className={`cursor-pointer transition-colors ${
+                    !isLastRow ? 'border-b-2 border-[#0F0F0F]' : ''
+                  } ${
                     isSelected
-                      ? 'bg-zinc-800/80'
-                      : 'hover:bg-zinc-800/40'
+                      ? 'bg-[#FFF3B0] shadow-[inset_4px_0_0_0_#0F0F0F]'
+                      : 'bg-white hover:bg-[#FAF7EE]'
                   }`}
                 >
                   <td className="whitespace-nowrap px-3 py-2.5 align-middle">
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-mono text-[11px] font-medium ${statusStyle.pillClass}`}
+                      className={`inline-flex items-center gap-1.5 px-2 py-0.5 font-mono text-[11px] font-bold uppercase ${statusStyle.pillClass}`}
                     >
-                      <span className={`h-1.5 w-1.5 rounded-full ${statusStyle.dotClass}`} />
+                      <span className={`h-2 w-2 shrink-0 ${statusStyle.dotClass}`} />
                       {statusStyle.label}
                     </span>
                   </td>
 
                   <td className="px-3 py-2.5 align-middle">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-medium text-zinc-100">{ev.eventType}</span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-sans font-bold text-[#0F0F0F]">
+                        {ev.eventType}
+                      </span>
                       {ev.hasPayloadOverride && (
                         <span
                           title="Payload override applied"
-                          className="inline-flex items-center gap-0.5 rounded border border-violet-500/30 bg-violet-500/10 px-1.5 py-0.5 font-mono text-[10px] text-violet-300"
+                          className="inline-flex items-center border border-[#0F0F0F] bg-[#38BDF8] px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#0F0F0F]"
                         >
-                          <Sparkles className="h-2.5 w-2.5" />
-                          MOD
+                          OVERRIDE
                         </span>
                       )}
                       {!ev.signatureValid && (
                         <span
                           title="Invalid HMAC-SHA256 signature"
-                          className="inline-flex items-center text-rose-400"
+                          className="inline-flex items-center border border-[#0F0F0F] bg-[#C4B5FD] p-0.5 text-[#0F0F0F]"
                         >
-                          <ShieldAlert className="h-3.5 w-3.5" />
+                          <ShieldAlert className="h-3 w-3" />
                         </span>
                       )}
                     </div>
-                    <div className="mt-0.5 font-mono text-[11px] text-zinc-500 tabular-nums">
+                    <div className="mt-0.5 font-mono text-[11px] font-medium text-[#0F0F0F]/65 tabular-nums">
                       {shortId(ev.id)}
                     </div>
                   </td>
@@ -140,11 +166,13 @@ export function EventLedgerTable({
                   <td className="whitespace-nowrap px-3 py-2.5 align-middle">
                     <div className="flex items-center gap-1.5">
                       <span
-                        className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase ${getProviderBadgeClass(ev.providerType)}`}
+                        className={`px-1.5 py-0.5 text-[10px] ${getProviderBadgeClass(ev.providerType)} ${
+                          isSplitView ? 'hidden 2xl:inline-block' : ''
+                        }`}
                       >
                         {ev.providerType}
                       </span>
-                      <span className="font-mono text-xs text-zinc-300">
+                      <span className="font-mono text-xs font-semibold text-[#0F0F0F]">
                         {ev.endpointSlug}
                       </span>
                     </div>
@@ -153,49 +181,61 @@ export function EventLedgerTable({
                   <td className="whitespace-nowrap px-3 py-2.5 align-middle">
                     <div className="flex items-center gap-2 font-mono tabular-nums">
                       <span
-                        className={`w-9 font-semibold ${getHttpStatusClass(ev.lastHttpStatus)}`}
+                        className={`inline-block min-w-[42px] px-1.5 py-0.5 text-center text-[11px] font-bold ${getHttpStatusClass(ev.lastHttpStatus)}`}
                       >
                         {ev.lastHttpStatus !== null ? ev.lastHttpStatus : '—'}
                       </span>
                       <div className="flex items-center gap-1.5">
-                        <div className="h-1.5 w-16 overflow-hidden rounded-sm bg-zinc-800">
+                        <div
+                          className={`h-2 w-16 overflow-hidden border border-[#0F0F0F] bg-[#EAE4D3] ${
+                            isSplitView ? 'hidden 2xl:block' : ''
+                          }`}
+                        >
                           <div
                             className={`h-full transition-all ${getLatencyBarColor(ev.lastLatencyMs)}`}
                             style={{ width: `${latencyPct}%` }}
                           />
                         </div>
-                        <span className="w-14 text-right text-[11px] text-zinc-400">
+                        <span className="w-12 text-right text-[11px] font-semibold text-[#0F0F0F]/80">
                           {ev.lastLatencyMs !== null ? `${ev.lastLatencyMs}ms` : '—'}
                         </span>
                       </div>
                     </div>
                   </td>
 
-                  <td className="whitespace-nowrap px-3 py-2.5 align-middle font-mono tabular-nums">
-                    <div className="text-xs text-zinc-200">
+                  <td
+                    className={`whitespace-nowrap px-3 py-2.5 align-middle font-mono tabular-nums ${
+                      isSplitView ? 'hidden 2xl:table-cell' : ''
+                    }`}
+                  >
+                    <div className="text-xs font-bold text-[#0F0F0F]">
                       {ev.attemptCount} / {ev.maxRetries}
                     </div>
                     {countdown ? (
-                      <div className="mt-0.5 text-[11px] text-amber-400">
-                        retry {countdown}
+                      <div className="mt-0.5 inline-block border border-[#0F0F0F] bg-[#FFD43B] px-1 text-[10px] font-bold text-[#0F0F0F]">
+                        RETRY {countdown.toUpperCase()}
                       </div>
                     ) : ev.lastError ? (
                       <div
-                        className="mt-0.5 max-w-[180px] truncate text-[11px] text-rose-400/90"
+                        className="mt-0.5 max-w-[190px] truncate text-[11px] font-medium text-[#0F0F0F]/75"
                         title={ev.lastError}
                       >
                         {ev.lastError}
                       </div>
                     ) : (
-                      <div className="mt-0.5 text-[11px] text-zinc-600">—</div>
+                      <div className="mt-0.5 text-[11px] text-[#0F0F0F]/45">—</div>
                     )}
                   </td>
 
-                  <td className="whitespace-nowrap px-3 py-2.5 align-middle font-mono tabular-nums">
-                    <div className="text-xs text-zinc-300">
+                  <td
+                    className={`whitespace-nowrap px-3 py-2.5 align-middle font-mono tabular-nums ${
+                      isSplitView ? 'hidden 2xl:table-cell' : ''
+                    }`}
+                  >
+                    <div className="text-xs font-semibold text-[#0F0F0F]">
                       {formatUtcTimestamp(ev.receivedAt)}
                     </div>
-                    <div className="mt-0.5 text-[11px] text-zinc-500">
+                    <div className="mt-0.5 text-[11px] text-[#0F0F0F]/65">
                       {formatRelativeAge(ev.receivedAt, nowMs)}
                     </div>
                   </td>
@@ -219,14 +259,14 @@ export function EventLedgerTable({
                                 ? 'Replay in progress'
                                 : 'Replay webhook delivery'
                       }
-                      className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
+                      className={
                         replayDisabled
-                          ? 'cursor-not-allowed border-zinc-800 bg-zinc-950/60 text-zinc-600'
-                          : 'border-zinc-700 bg-zinc-800/80 text-zinc-200 hover:border-emerald-500/40 hover:bg-emerald-500/15 hover:text-emerald-300'
-                      }`}
+                          ? 'brutal-btn-locked inline-flex items-center gap-1 px-2.5 py-1 font-mono text-[11px] font-semibold'
+                          : 'brutal-btn-sm inline-flex items-center gap-1 bg-white px-2.5 py-1 text-[11px] text-[#0F0F0F] hover:bg-[#FFD43B]'
+                      }
                     >
                       <RotateCcw
-                        className={`h-3 w-3 ${isReplayLocked ? 'animate-spin text-sky-400' : ''}`}
+                        className={`h-3 w-3 ${isReplayLocked ? 'animate-spin' : ''}`}
                       />
                       <span>{isReplayLocked ? 'QUEUING' : 'Replay'}</span>
                     </button>
@@ -236,6 +276,42 @@ export function EventLedgerTable({
             })}
           </tbody>
         </table>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t-[3px] border-[#0F0F0F] bg-[#EAE4D3] px-4 py-2.5">
+        <span className="font-mono text-xs font-semibold uppercase text-[#0F0F0F] tabular-nums">
+          SHOWING {rangeStart}–{rangeEnd} OF {totalCount} EVENTS
+        </span>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={!canPrev}
+            onClick={() => onPageChange(Math.max(0, offset - pageSize))}
+            className={
+              canPrev
+                ? 'brutal-btn-sm inline-flex items-center gap-1 bg-white px-3 py-1 text-xs text-[#0F0F0F] hover:bg-[#FFD43B]'
+                : 'brutal-btn-locked inline-flex items-center gap-1 px-3 py-1 font-mono text-xs font-semibold'
+            }
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>← PREV</span>
+          </button>
+
+          <button
+            type="button"
+            disabled={!canNext}
+            onClick={() => onPageChange(offset + pageSize)}
+            className={
+              canNext
+                ? 'brutal-btn-sm inline-flex items-center gap-1 bg-white px-3 py-1 text-xs text-[#0F0F0F] hover:bg-[#FFD43B]'
+                : 'brutal-btn-locked inline-flex items-center gap-1 px-3 py-1 font-mono text-xs font-semibold'
+            }
+          >
+            <span>NEXT →</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
     </div>
   );

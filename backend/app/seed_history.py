@@ -29,6 +29,20 @@ logger = logging.getLogger(__name__)
 SEED_PRNG_KEY = 20261208
 DEFAULT_SECRET_LOGISTICS = "whsec_benelux_logistics_dev_8a9b0c1d2e3f4a5b"
 
+PROVIDER_IDEM_PREFIX: dict[str, str] = {
+    "mollie": "tr_mol",
+    "hubspot": "evt_hs",
+    "exact": "gl_ex",
+    "stripe": "evt_st",
+    "generic": "shp_bnl",
+}
+
+
+def make_provider_idempotency_key(provider_type: str, rng: random.Random) -> str:
+    prefix = PROVIDER_IDEM_PREFIX.get(provider_type, "evt_ext")
+    token = f"{rng.getrandbits(64):016x}{rng.getrandbits(32):08x}"
+    return f"{prefix}_{token}"
+
 EU_COMPANIES: tuple[dict[str, str], ...] = (
     {
         "name": "Van der Berg Maritime Logistics B.V.",
@@ -573,7 +587,7 @@ def seed_historical_telemetry(reset: bool = False) -> dict[str, int]:
 
             event_type, raw_payload = _build_eu_payload(rng, slug, received_at)
             event_id = _det_uuid(rng)
-            idem_key = f"idem-{slug[:8]}-{_det_uuid(rng)[:18]}"
+            idem_key = make_provider_idempotency_key(ep.provider_type, rng)
             headers = _build_signed_headers(
                 rng, ep, raw_payload, event_type, idem_key
             )
@@ -645,7 +659,7 @@ def seed_historical_telemetry(reset: bool = False) -> dict[str, int]:
 
             event_type, raw_payload = _build_eu_payload(rng, slug, received_at)
             event_id = _det_uuid(rng)
-            idem_key = f"idem-flaky-{_det_uuid(rng)[:20]}"
+            idem_key = make_provider_idempotency_key(ep.provider_type, rng)
             headers = _build_signed_headers(
                 rng, ep, raw_payload, event_type, idem_key
             )
@@ -747,7 +761,7 @@ def seed_historical_telemetry(reset: bool = False) -> dict[str, int]:
             )
             ep = endpoints_by_slug[slug]
             event_id = _det_uuid(rng)
-            idem_key = f"idem-override-{_det_uuid(rng)[:18]}"
+            idem_key = make_provider_idempotency_key(ep.provider_type, rng)
             headers = _build_signed_headers(
                 rng, ep, raw_payload, event_type, idem_key
             )
@@ -887,7 +901,7 @@ def seed_historical_telemetry(reset: bool = False) -> dict[str, int]:
             resp_code, err_msg, lat_bounds = dlq_failure_modes[i % len(dlq_failure_modes)]
 
             event_id = _det_uuid(rng)
-            idem_key = f"idem-dlq-{_det_uuid(rng)[:20]}"
+            idem_key = make_provider_idempotency_key(ep.provider_type, rng)
             headers = _build_signed_headers(
                 rng, ep, raw_payload, event_type, idem_key
             )
@@ -969,7 +983,7 @@ def seed_historical_telemetry(reset: bool = False) -> dict[str, int]:
 
             event_type, raw_payload = _build_eu_payload(rng, slug, received_at)
             event_id = _det_uuid(rng)
-            idem_key = f"idem-rejsig-{_det_uuid(rng)[:18]}"
+            idem_key = make_provider_idempotency_key(ep.provider_type, rng)
             tampered_headers = _build_signed_headers(
                 rng,
                 ep,

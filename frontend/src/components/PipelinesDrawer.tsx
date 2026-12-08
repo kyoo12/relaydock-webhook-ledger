@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Copy,
@@ -128,45 +128,45 @@ function EndpointRowEditor({
   };
 
   return (
-    <div className="rounded border border-zinc-800 bg-zinc-950/70 p-3.5">
+    <div className="brutal-card bg-white p-3.5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <span
-              className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase ${getProviderBadgeClass(endpoint.providerType)}`}
+              className={`px-1.5 py-0.5 text-[10px] ${getProviderBadgeClass(endpoint.providerType)}`}
             >
               {endpoint.providerType}
             </span>
-            <span className="font-mono text-xs font-semibold text-zinc-100">
+            <span className="font-mono text-xs font-bold text-[#0F0F0F]">
               {endpoint.slug}
             </span>
             <span
-              className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${
+              className={`border-2 border-[#0F0F0F] px-1.5 py-0.5 font-mono text-[10px] font-bold ${
                 isActive
-                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                  : 'border-zinc-700 bg-zinc-900 text-zinc-500'
+                  ? 'bg-[#2EE59D] text-[#0F0F0F]'
+                  : 'bg-[#EAE4D3] text-[#0F0F0F]/70'
               }`}
             >
               {isActive ? 'ACTIVE' : 'PAUSED'}
             </span>
           </div>
-          <div className="mt-1 text-xs text-zinc-400">{endpoint.name}</div>
+          <div className="mt-1 text-xs font-medium text-[#0F0F0F]/75">{endpoint.name}</div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 font-mono text-[11px] text-zinc-400">
-            <KeyRound className="h-3 w-3 text-zinc-500" />
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1.5 border border-[#0F0F0F] bg-[#EAE4D3] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#0F0F0F]">
+            <KeyRound className="h-3 w-3" />
             <span>{endpoint.signingSecretMasked}</span>
           </div>
           <button
             type="button"
             disabled={isRotating || saving}
             onClick={() => void handleRotateClick()}
-            className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[11px] font-medium transition-colors ${
+            className={
               isRotating || saving
-                ? 'cursor-not-allowed border-zinc-800 bg-zinc-900 text-zinc-600'
-                : 'border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
-            }`}
+                ? 'brutal-btn-locked inline-flex items-center gap-1 px-2 py-0.5 font-mono text-[11px] font-semibold'
+                : 'brutal-btn-sm inline-flex items-center gap-1 bg-[#FFD43B] px-2 py-0.5 text-[11px] text-[#0F0F0F] hover:bg-[#FFE066]'
+            }
           >
             <RefreshCw className={`h-3 w-3 ${isRotating ? 'animate-spin' : ''}`} />
             <span>{isRotating ? 'Rotating...' : 'Rotate Secret'}</span>
@@ -176,19 +176,19 @@ function EndpointRowEditor({
 
       <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-12">
         <div className="sm:col-span-6">
-          <label className="mb-1 block font-mono text-[10px] uppercase text-zinc-500">
+          <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-[#0F0F0F]/75">
             Target URL
           </label>
           <input
             type="url"
             value={targetUrl}
             onChange={(e) => setTargetUrl(e.target.value)}
-            className="h-8 w-full rounded border border-zinc-800 bg-zinc-900 px-2.5 font-mono text-xs text-zinc-200 focus:border-emerald-500/50 focus:outline-none"
+            className="brutal-input h-8 w-full px-2.5 font-mono text-xs"
           />
         </div>
 
         <div className="sm:col-span-2">
-          <label className="mb-1 block font-mono text-[10px] uppercase text-zinc-500">
+          <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-[#0F0F0F]/75">
             Max Retries
           </label>
           <input
@@ -197,12 +197,12 @@ function EndpointRowEditor({
             max={20}
             value={maxRetries}
             onChange={(e) => setMaxRetries(e.target.value)}
-            className="h-8 w-full rounded border border-zinc-800 bg-zinc-900 px-2.5 font-mono text-xs text-zinc-200 tabular-nums focus:border-emerald-500/50 focus:outline-none"
+            className="brutal-input h-8 w-full px-2.5 font-mono text-xs tabular-nums"
           />
         </div>
 
         <div className="sm:col-span-2">
-          <label className="mb-1 block font-mono text-[10px] uppercase text-zinc-500">
+          <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-[#0F0F0F]/75">
             Timeout (ms)
           </label>
           <input
@@ -212,17 +212,17 @@ function EndpointRowEditor({
             step={100}
             value={timeoutMs}
             onChange={(e) => setTimeoutMs(e.target.value)}
-            className="h-8 w-full rounded border border-zinc-800 bg-zinc-900 px-2.5 font-mono text-xs text-zinc-200 tabular-nums focus:border-emerald-500/50 focus:outline-none"
+            className="brutal-input h-8 w-full px-2.5 font-mono text-xs tabular-nums"
           />
         </div>
 
         <div className="flex items-end justify-between gap-2 sm:col-span-2">
-          <label className="flex cursor-pointer items-center gap-1.5 font-mono text-xs text-zinc-300">
+          <label className="flex cursor-pointer items-center gap-1.5 font-mono text-xs font-bold text-[#0F0F0F]">
             <input
               type="checkbox"
               checked={isActive}
               onChange={(e) => setIsActive(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-zinc-700 bg-zinc-900 accent-emerald-500"
+              className="h-4 w-4 border-2 border-[#0F0F0F] accent-[#0F0F0F]"
             />
             <span>Active</span>
           </label>
@@ -230,7 +230,7 @@ function EndpointRowEditor({
       </div>
 
       {rowError && (
-        <div className="mt-2 rounded border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 font-mono text-[11px] text-rose-300">
+        <div className="mt-2 border-2 border-[#0F0F0F] bg-[#FF6B6B] px-2.5 py-1.5 font-mono text-[11px] font-bold text-[#0F0F0F]">
           {rowError}
         </div>
       )}
@@ -240,13 +240,13 @@ function EndpointRowEditor({
           type="button"
           disabled={!isDirty || saving}
           onClick={() => void handleSave()}
-          className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
+          className={
             savedFlash
-              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+              ? 'border-2 border-[#0F0F0F] bg-[#2EE59D] px-2.5 py-1 font-mono text-[11px] font-bold text-[#0F0F0F]'
               : !isDirty || saving
-                ? 'cursor-not-allowed border-zinc-800 bg-zinc-900 text-zinc-600'
-                : 'border-emerald-500/40 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25'
-          }`}
+                ? 'brutal-btn-locked inline-flex items-center gap-1.5 px-2.5 py-1 font-mono text-[11px] font-semibold'
+                : 'brutal-btn-sm inline-flex items-center gap-1.5 bg-[#2EE59D] px-2.5 py-1 text-[11px] text-[#0F0F0F] hover:bg-[#52F2B2]'
+          }
         >
           {savedFlash ? (
             <>
@@ -287,14 +287,27 @@ export function PipelinesDrawer({
   const [revealedSecret, setRevealedSecret] = useState<RevealedSecretState | null>(null);
   const [copiedSecret, setCopiedSecret] = useState(false);
 
+  const isOpenRef = useRef<boolean>(isOpen);
+  useEffect(() => {
+    isOpenRef.current = isOpen;
+    if (!isOpen) {
+      setRevealedSecret(null);
+      setCopiedSecret(false);
+      setCreateError(null);
+      setSigningSecret('');
+    }
+  }, [isOpen]);
+
   if (!isOpen) {
     return null;
   }
 
   const handleClose = () => {
+    isOpenRef.current = false;
     setRevealedSecret(null);
     setCopiedSecret(false);
     setCreateError(null);
+    setSigningSecret('');
     onClose();
   };
 
@@ -320,6 +333,7 @@ export function PipelinesDrawer({
     try {
       const updated = await onUpdateEndpoint(endpoint.id, { rotateSecret: true });
       if (
+        isOpenRef.current &&
         typeof updated.signingSecretRevealed === 'string' &&
         updated.signingSecretRevealed.length > 0
       ) {
@@ -361,6 +375,7 @@ export function PipelinesDrawer({
         isActive: true,
       });
       if (
+        isOpenRef.current &&
         typeof created.signingSecretRevealed === 'string' &&
         created.signingSecretRevealed.length > 0
       ) {
@@ -388,16 +403,16 @@ export function PipelinesDrawer({
       aria-modal="true"
       aria-label="Webhook Pipelines Manager"
       onClick={handleClose}
-      className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex justify-end bg-[#0F0F0F]/55"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="flex h-full w-full max-w-2xl flex-col border-l border-zinc-800 bg-zinc-900 shadow-2xl"
+        className="flex h-full w-full max-w-2xl flex-col border-l-[3px] border-[#0F0F0F] bg-[#F4F0E6] shadow-brutal-lg"
       >
-        <div className="flex items-center justify-between border-b border-zinc-800 px-5 py-3.5">
+        <div className="flex items-center justify-between border-b-[3px] border-[#0F0F0F] bg-white px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <SlidersHorizontal className="h-4 w-4 text-zinc-400" />
-            <h2 className="text-sm font-semibold text-zinc-100">
+            <SlidersHorizontal className="h-4 w-4 text-[#0F0F0F]" />
+            <h2 className="font-display text-base font-black uppercase tracking-tight text-[#0F0F0F]">
               Pipelines &amp; Endpoints ({endpoints.length})
             </h2>
           </div>
@@ -405,7 +420,7 @@ export function PipelinesDrawer({
             <button
               type="button"
               onClick={() => setShowCreateForm((prev) => !prev)}
-              className="inline-flex items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 font-mono text-xs text-emerald-200 hover:bg-emerald-500/25"
+              className="brutal-btn-sm inline-flex items-center gap-1 bg-[#FFD43B] px-2.5 py-1 text-xs text-[#0F0F0F] hover:bg-[#FFE066]"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>{showCreateForm ? 'Close Form' : 'New Pipeline'}</span>
@@ -414,27 +429,27 @@ export function PipelinesDrawer({
               type="button"
               onClick={handleClose}
               aria-label="Close pipelines drawer"
-              className="rounded border border-zinc-800 bg-zinc-950 p-1.5 text-zinc-400 hover:text-zinc-200"
+              className="brutal-btn-sm bg-white p-1.5 text-[#0F0F0F] hover:bg-[#FF6B6B]"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-        <div className="flex-1 space-y-3 overflow-y-auto p-5">
+        <div className="flex-1 space-y-3.5 overflow-y-auto p-5">
           {revealedSecret && (
             <div
               role="region"
               aria-label="One-time signing secret reveal"
-              className="rounded border border-amber-500/50 bg-amber-950/30 p-3.5"
+              className="border-[3px] border-[#0F0F0F] bg-[#FFD43B] p-3.5 text-[#0F0F0F] shadow-brutal"
             >
               <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <ShieldAlert className="h-4 w-4 shrink-0 text-amber-400" />
-                  <span className="font-mono text-xs font-semibold text-amber-200">
+                <div className="flex flex-wrap items-center gap-2">
+                  <ShieldAlert className="h-4 w-4 shrink-0 text-[#0F0F0F]" />
+                  <span className="font-display text-xs font-black uppercase text-[#0F0F0F]">
                     Copy Signing Secret Now (Shown Once)
                   </span>
-                  <span className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] text-emerald-300">
+                  <span className="border-2 border-[#0F0F0F] bg-white px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase text-[#0F0F0F]">
                     {revealedSecret.slug} · {revealedSecret.source}
                   </span>
                 </div>
@@ -445,26 +460,26 @@ export function PipelinesDrawer({
                     setCopiedSecret(false);
                   }}
                   aria-label="Dismiss revealed signing secret"
-                  className="rounded border border-zinc-800 bg-zinc-950 px-2 py-0.5 font-mono text-[11px] text-zinc-400 hover:text-zinc-200"
+                  className="brutal-btn-sm bg-white px-2 py-0.5 text-[11px] text-[#0F0F0F] hover:bg-[#EAE4D3]"
                 >
                   Dismiss
                 </button>
               </div>
-              <p className="mt-1.5 text-xs text-amber-200/80">
+              <p className="mt-1.5 text-xs font-semibold text-[#0F0F0F]">
                 Store this HMAC-SHA256 secret securely. Subsequent API fetches mask all but the last 4 characters.
               </p>
-              <div className="mt-2.5 flex items-center justify-between gap-2 rounded border border-zinc-800 bg-zinc-950 px-3 py-2">
-                <code className="select-all break-all font-mono text-xs text-emerald-300 tabular-nums">
+              <div className="mt-2.5 flex items-center justify-between gap-2 border-2 border-[#0F0F0F] bg-[#121212] px-3 py-2">
+                <code className="select-all break-all font-mono text-xs font-semibold text-[#2EE59D] tabular-nums">
                   {revealedSecret.secret}
                 </code>
                 <button
                   type="button"
                   onClick={() => void handleCopyRevealedSecret()}
-                  className="inline-flex shrink-0 items-center gap-1 rounded border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 font-mono text-xs font-medium text-emerald-200 hover:bg-emerald-500/25"
+                  className="brutal-btn-sm inline-flex shrink-0 items-center gap-1 bg-[#2EE59D] px-2.5 py-1 text-xs text-[#0F0F0F] hover:bg-[#52F2B2]"
                 >
                   {copiedSecret ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-emerald-300" />
+                      <Check className="h-3.5 w-3.5" />
                       <span>Copied ✓</span>
                     </>
                   ) : (
@@ -481,21 +496,21 @@ export function PipelinesDrawer({
           {showCreateForm && (
             <form
               onSubmit={(e) => void handleCreate(e)}
-              className="space-y-3 rounded border border-emerald-500/30 bg-zinc-950 p-4"
+              className="brutal-panel space-y-3 bg-white p-4"
             >
-              <div className="font-mono text-xs font-semibold text-emerald-300">
+              <div className="font-display text-xs font-black uppercase text-[#0F0F0F]">
                 Create Webhook Pipeline
               </div>
 
               {createError && (
-                <div className="rounded border border-rose-500/40 bg-rose-500/10 px-3 py-2 font-mono text-xs text-rose-300">
+                <div className="border-2 border-[#0F0F0F] bg-[#FF6B6B] px-3 py-2 font-mono text-xs font-bold text-[#0F0F0F]">
                   {createError}
                 </div>
               )}
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block font-mono text-[10px] uppercase text-zinc-500">
+                  <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-[#0F0F0F]/75">
                     Slug (a-z, 0-9, -)
                   </label>
                   <input
@@ -503,12 +518,12 @@ export function PipelinesDrawer({
                     value={slug}
                     onChange={(e) => setSlug(e.target.value)}
                     placeholder="billing-stripe-eu"
-                    className="h-8 w-full rounded border border-zinc-800 bg-zinc-900 px-2.5 font-mono text-xs text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
+                    className="brutal-input h-8 w-full px-2.5 font-mono text-xs"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1 block font-mono text-[10px] uppercase text-zinc-500">
+                  <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-[#0F0F0F]/75">
                     Display Name
                   </label>
                   <input
@@ -516,18 +531,18 @@ export function PipelinesDrawer({
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Stripe EU Billing Events"
-                    className="h-8 w-full rounded border border-zinc-800 bg-zinc-900 px-2.5 text-xs text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
+                    className="brutal-input h-8 w-full px-2.5 text-xs"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1 block font-mono text-[10px] uppercase text-zinc-500">
+                  <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-[#0F0F0F]/75">
                     Provider
                   </label>
                   <select
                     value={providerType}
                     onChange={(e) => setProviderType(e.target.value as ProviderType)}
-                    className="h-8 w-full rounded border border-zinc-800 bg-zinc-900 px-2.5 font-mono text-xs text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
+                    className="brutal-input h-8 w-full px-2.5 font-mono text-xs"
                   >
                     {PROVIDER_TYPES.map((p) => (
                       <option key={p} value={p}>
@@ -538,7 +553,7 @@ export function PipelinesDrawer({
                 </div>
 
                 <div>
-                  <label className="mb-1 block font-mono text-[10px] uppercase text-zinc-500">
+                  <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-[#0F0F0F]/75">
                     Signing Secret (Optional)
                   </label>
                   <input
@@ -547,21 +562,19 @@ export function PipelinesDrawer({
                     value={signingSecret}
                     onChange={(e) => setSigningSecret(e.target.value)}
                     placeholder="Auto-generated if blank"
-                    className={`h-8 w-full rounded border bg-zinc-900 px-2.5 font-mono text-xs text-zinc-100 focus:outline-none ${
-                      isCustomSecretTooShort
-                        ? 'border-rose-500/60 focus:border-rose-400'
-                        : 'border-zinc-800 focus:border-emerald-500/50'
+                    className={`brutal-input h-8 w-full px-2.5 font-mono text-xs ${
+                      isCustomSecretTooShort ? 'bg-[#FFF3B0]' : ''
                     }`}
                   />
                   {isCustomSecretTooShort && (
-                    <div className="mt-1 font-mono text-[10px] text-rose-400">
+                    <div className="mt-1 font-mono text-[10px] font-bold text-[#0F0F0F]">
                       Must be at least 8 characters (or leave blank to auto-generate).
                     </div>
                   )}
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label className="mb-1 block font-mono text-[10px] uppercase text-zinc-500">
+                  <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-[#0F0F0F]/75">
                     Target URL
                   </label>
                   <input
@@ -569,12 +582,12 @@ export function PipelinesDrawer({
                     type="url"
                     value={targetUrl}
                     onChange={(e) => setTargetUrl(e.target.value)}
-                    className="h-8 w-full rounded border border-zinc-800 bg-zinc-900 px-2.5 font-mono text-xs text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
+                    className="brutal-input h-8 w-full px-2.5 font-mono text-xs"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1 block font-mono text-[10px] uppercase text-zinc-500">
+                  <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-[#0F0F0F]/75">
                     Max Retries (0–20)
                   </label>
                   <input
@@ -583,12 +596,12 @@ export function PipelinesDrawer({
                     max={20}
                     value={maxRetries}
                     onChange={(e) => setMaxRetries(e.target.value)}
-                    className="h-8 w-full rounded border border-zinc-800 bg-zinc-900 px-2.5 font-mono text-xs text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
+                    className="brutal-input h-8 w-full px-2.5 font-mono text-xs"
                   />
                 </div>
 
                 <div>
-                  <label className="mb-1 block font-mono text-[10px] uppercase text-zinc-500">
+                  <label className="mb-1 block font-mono text-[10px] font-bold uppercase text-[#0F0F0F]/75">
                     Timeout (500–25000 ms)
                   </label>
                   <input
@@ -598,7 +611,7 @@ export function PipelinesDrawer({
                     step={100}
                     value={timeoutMs}
                     onChange={(e) => setTimeoutMs(e.target.value)}
-                    className="h-8 w-full rounded border border-zinc-800 bg-zinc-900 px-2.5 font-mono text-xs text-zinc-100 focus:border-emerald-500/50 focus:outline-none"
+                    className="brutal-input h-8 w-full px-2.5 font-mono text-xs"
                   />
                 </div>
               </div>
@@ -607,18 +620,18 @@ export function PipelinesDrawer({
                 <button
                   type="button"
                   onClick={() => setShowCreateForm(false)}
-                  className="rounded border border-zinc-800 bg-zinc-900 px-3 py-1 font-mono text-xs text-zinc-300"
+                  className="brutal-btn-sm bg-[#EAE4D3] px-3 py-1 text-xs text-[#0F0F0F]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={creating || isCustomSecretTooShort}
-                  className={`rounded border px-3 py-1 font-mono text-xs font-medium ${
+                  className={
                     creating || isCustomSecretTooShort
-                      ? 'cursor-not-allowed border-zinc-800 bg-zinc-900 text-zinc-600'
-                      : 'border-emerald-500/40 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30'
-                  }`}
+                      ? 'brutal-btn-locked px-3 py-1 font-mono text-xs font-semibold'
+                      : 'brutal-btn-sm bg-[#2EE59D] px-3 py-1 text-xs text-[#0F0F0F] hover:bg-[#52F2B2]'
+                  }
                 >
                   {creating ? 'Creating...' : 'Create Pipeline'}
                 </button>

@@ -1,10 +1,9 @@
 import {
-  Activity,
   Cpu,
   Database,
-  Flame,
   Pause,
   Play,
+  Plus,
   RefreshCw,
   Server,
   SlidersHorizontal,
@@ -23,7 +22,51 @@ interface TelemetryBarProps {
   onOpenPipelines: () => void;
 }
 
-function ServicePill({
+function RelayCircuitEmblem() {
+  return (
+    <div
+      aria-hidden="true"
+      className="flex h-10 w-10 shrink-0 items-center justify-center border-2 border-[#0F0F0F] bg-[#FFD43B] shadow-brutal-xs"
+    >
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <rect
+          x="2.5"
+          y="2.5"
+          width="6"
+          height="6"
+          fill="#0F0F0F"
+          stroke="#0F0F0F"
+          strokeWidth="2"
+        />
+        <rect
+          x="15.5"
+          y="15.5"
+          width="6"
+          height="6"
+          fill="#2EE59D"
+          stroke="#0F0F0F"
+          strokeWidth="2"
+        />
+        <path
+          d="M8.5 5.5H15.5V12H8.5V18.5H15.5"
+          stroke="#0F0F0F"
+          strokeWidth="2.2"
+          strokeLinecap="square"
+          strokeLinejoin="miter"
+        />
+        <rect x="13.5" y="10" width="4" height="4" fill="#0F0F0F" />
+      </svg>
+    </div>
+  );
+}
+
+function HardwareStatusStamp({
   label,
   detail,
   healthy,
@@ -34,28 +77,19 @@ function ServicePill({
   healthy: boolean | null;
   icon: React.ReactNode;
 }) {
-  const pillStyle =
+  const ledClass =
     healthy === null
-      ? 'border-zinc-800 bg-zinc-900/80 text-zinc-400'
+      ? 'bg-[#FFF3B0]'
       : healthy
-        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-        : 'border-rose-500/40 bg-rose-500/10 text-rose-300';
-
-  const dotStyle =
-    healthy === null
-      ? 'bg-zinc-500'
-      : healthy
-        ? 'bg-emerald-400'
-        : 'bg-rose-400 animate-pulse';
+        ? 'bg-[#2EE59D]'
+        : 'bg-[#FF6B6B] animate-pulse';
 
   return (
-    <div
-      className={`flex items-center gap-2 rounded border px-2.5 py-1 text-xs font-mono tabular-nums ${pillStyle}`}
-    >
-      <span className={`h-1.5 w-1.5 rounded-full ${dotStyle}`} />
-      <span className="text-zinc-400">{icon}</span>
-      <span className="font-medium">{label}</span>
-      <span className="text-[11px] opacity-85">{detail}</span>
+    <div className="inline-flex items-center gap-1.5 border-2 border-[#0F0F0F] bg-[#EAE4D3] px-2 py-1 font-mono text-[11px] font-semibold text-[#0F0F0F] tabular-nums">
+      <span className={`h-2 w-2 shrink-0 border border-[#0F0F0F] ${ledClass}`} />
+      <span className="text-[#0F0F0F]">{icon}</span>
+      <span className="uppercase tracking-tight">{label}</span>
+      <span className="border-l border-[#0F0F0F]/40 pl-1.5 font-bold">{detail}</span>
     </div>
   );
 }
@@ -73,58 +107,50 @@ export function TelemetryBar({
   const overallStatus = health?.status ?? (healthError ? 'degraded' : null);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-zinc-800 bg-zinc-950/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
-        <div className="flex items-center gap-4">
+    <header className="sticky top-0 z-30 border-b-[3px] border-[#0F0F0F] bg-white">
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 sm:px-6">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded border border-zinc-700 bg-zinc-900 text-emerald-400">
-              <Activity className="h-4 w-4" />
-            </div>
+            <RelayCircuitEmblem />
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-sm font-semibold tracking-tight text-zinc-100">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="font-display text-xl font-black uppercase tracking-tight text-[#0F0F0F]">
                   RELAYDOCK
                 </h1>
-                <span className="rounded border border-zinc-800 bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400">
-                  FLIGHT RECORDER
+                <span className="border-2 border-[#0F0F0F] bg-[#EAE4D3] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#0F0F0F]">
+                  WEBHOOK FLIGHT RECORDER
                 </span>
-                {overallStatus && (
-                  <span
-                    className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider ${
-                      overallStatus === 'ok'
-                        ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-400'
-                        : 'border-amber-500/30 bg-amber-500/10 text-amber-400'
-                    }`}
-                  >
-                    {overallStatus === 'ok' ? 'NOMINAL' : 'DEGRADED'}
+                {overallStatus === 'degraded' && (
+                  <span className="border-2 border-[#0F0F0F] bg-[#FF6B6B] px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-[#0F0F0F]">
+                    DEGRADED
                   </span>
                 )}
               </div>
-              <p className="font-mono text-[11px] text-zinc-500 tabular-nums">
+              <p className="mt-0.5 font-mono text-[11px] font-medium text-[#0F0F0F]/75 tabular-nums">
                 {health
-                  ? `TELEMETRY SYNC ${formatUtcTimestamp(health.timestamp)}`
+                  ? `TELEMETRY SYNC // ${formatUtcTimestamp(health.timestamp)}`
                   : healthError
-                    ? `TELEMETRY ERROR: ${healthError}`
+                    ? `TELEMETRY FAULT // ${healthError}`
                     : 'CONNECTING TO CONTROL PLANE...'}
               </p>
             </div>
           </div>
 
-          <div className="hidden items-center gap-2 xl:flex">
-            <ServicePill
-              label="MySQL 8.0"
+          <div className="hidden items-center gap-1.5 xl:flex">
+            <HardwareStatusStamp
+              label="MYSQL 8.0"
               detail={health ? (health.mysql ? 'UP' : 'DOWN') : '...'}
               healthy={health ? health.mysql : null}
               icon={<Database className="h-3.5 w-3.5" />}
             />
-            <ServicePill
-              label="Redis 7"
+            <HardwareStatusStamp
+              label="REDIS 7"
               detail={health ? (health.redis ? 'UP' : 'DOWN') : '...'}
               healthy={health ? health.redis : null}
               icon={<Server className="h-3.5 w-3.5" />}
             />
-            <ServicePill
-              label="Celery Workers"
+            <HardwareStatusStamp
+              label="WORKERS"
               detail={health ? `${health.celeryWorkers} ACTIVE` : '...'}
               healthy={health ? health.celeryWorkers >= 1 : null}
               icon={<Cpu className="h-3.5 w-3.5" />}
@@ -137,18 +163,18 @@ export function TelemetryBar({
             type="button"
             onClick={onToggleLivePolling}
             aria-pressed={isLivePolling}
-            className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1.5 font-mono text-xs tabular-nums transition-colors ${
+            className={
               isLivePolling
-                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/15'
-                : 'border-zinc-700 bg-zinc-900 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'
-            }`}
+                ? 'inline-flex items-center gap-1.5 border-2 border-[#0F0F0F] bg-[#2EE59D] px-2.5 py-1.5 font-mono text-xs font-semibold text-[#0F0F0F] tabular-nums shadow-none translate-x-[2px] translate-y-[2px] rounded-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F0F0F]'
+                : 'brutal-btn-sm inline-flex items-center gap-1.5 bg-white px-2.5 py-1.5 text-xs text-[#0F0F0F] tabular-nums'
+            }
             title="Toggle 3-second live polling"
           >
             {isLivePolling ? (
               <>
                 <Pause className="h-3.5 w-3.5" />
-                <span>LIVE 3s</span>
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <span>LIVE 3S</span>
+                <span className="h-2 w-2 border border-[#0F0F0F] bg-[#0F0F0F] animate-pulse" />
               </>
             ) : (
               <>
@@ -161,50 +187,50 @@ export function TelemetryBar({
           <button
             type="button"
             onClick={onManualRefresh}
-            className="inline-flex items-center gap-1.5 rounded border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 font-mono text-xs text-zinc-300 transition-colors hover:border-zinc-700 hover:bg-zinc-800"
+            aria-label="Sync telemetry now"
+            className="brutal-btn-sm inline-flex items-center gap-1.5 bg-white px-2.5 py-1.5 text-xs text-[#0F0F0F] hover:bg-[#FAF7EE]"
             title="Refresh telemetry and events now"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin text-sky-400' : ''}`} />
-            <span className="hidden sm:inline">SYNC</span>
+            <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+            <span className="hidden 2xl:inline">SYNC</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenPipelines}
-            className="inline-flex items-center gap-1.5 rounded border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-zinc-600 hover:bg-zinc-800"
+            className="brutal-btn inline-flex items-center gap-1.5 bg-white px-3 py-1.5 text-xs uppercase tracking-wide text-[#0F0F0F] hover:bg-[#FAF7EE]"
           >
-            <SlidersHorizontal className="h-3.5 w-3.5 text-zinc-400" />
-            <span>Pipelines</span>
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+            <span>PIPELINES</span>
           </button>
 
           <button
             type="button"
             onClick={onOpenSimulator}
-            className="inline-flex items-center gap-1.5 rounded border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-200 transition-colors hover:bg-emerald-500/25"
+            className="brutal-btn inline-flex items-center gap-1.5 bg-[#FFD43B] px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wide text-[#0F0F0F] hover:bg-[#FFE066]"
           >
-            <Flame className="h-3.5 w-3.5 text-emerald-400" />
-            <span>Simulate Webhook</span>
+            <Plus className="h-4 w-4 stroke-[2.5]" />
+            <span>SIMULATE WEBHOOK</span>
           </button>
         </div>
       </div>
 
-      {/* Compact health strip on smaller viewports */}
-      <div className="flex flex-wrap items-center gap-2 border-t border-zinc-900 px-4 py-1.5 xl:hidden">
-        <ServicePill
-          label="MySQL 8.0"
+      <div className="flex flex-wrap items-center gap-2 border-t-2 border-[#0F0F0F] bg-[#FAF7EE] px-4 py-1.5 xl:hidden">
+        <HardwareStatusStamp
+          label="MYSQL 8.0"
           detail={health ? (health.mysql ? 'UP' : 'DOWN') : '...'}
           healthy={health ? health.mysql : null}
           icon={<Database className="h-3 w-3" />}
         />
-        <ServicePill
-          label="Redis 7"
+        <HardwareStatusStamp
+          label="REDIS 7"
           detail={health ? (health.redis ? 'UP' : 'DOWN') : '...'}
           healthy={health ? health.redis : null}
           icon={<Server className="h-3 w-3" />}
         />
-        <ServicePill
-          label="Celery"
-          detail={health ? `${health.celeryWorkers}` : '...'}
+        <HardwareStatusStamp
+          label="WORKERS"
+          detail={health ? `${health.celeryWorkers} ACTIVE` : '...'}
           healthy={health ? health.celeryWorkers >= 1 : null}
           icon={<Cpu className="h-3 w-3" />}
         />

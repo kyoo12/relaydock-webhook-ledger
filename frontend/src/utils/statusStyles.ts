@@ -9,33 +9,33 @@ export interface StatusStyle {
 export const EVENT_STATUS_STYLES: Record<EventStatus, StatusStyle> = {
   DELIVERED: {
     label: 'DELIVERED',
-    pillClass: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
-    dotClass: 'bg-emerald-400',
+    pillClass: 'bg-[#2EE59D] text-[#0F0F0F] border-2 border-[#0F0F0F]',
+    dotClass: 'bg-[#0F0F0F]',
   },
   RETRYING: {
     label: 'RETRYING',
-    pillClass: 'bg-amber-500/10 text-amber-400 border-amber-500/30',
-    dotClass: 'bg-amber-400 animate-pulse',
+    pillClass: 'bg-[#FFD43B] text-[#0F0F0F] border-2 border-[#0F0F0F]',
+    dotClass: 'bg-[#0F0F0F] animate-pulse',
   },
   DEAD_LETTER: {
     label: 'DEAD_LETTER',
-    pillClass: 'bg-rose-500/10 text-rose-400 border-rose-500/30',
-    dotClass: 'bg-rose-400',
+    pillClass: 'bg-[#FF6B6B] text-[#0F0F0F] border-2 border-[#0F0F0F]',
+    dotClass: 'bg-[#0F0F0F]',
   },
   REJECTED_SIGNATURE: {
     label: 'REJECTED_SIG',
-    pillClass: 'bg-rose-950/60 text-rose-300 border-rose-500/40',
-    dotClass: 'bg-rose-500',
+    pillClass: 'bg-[#C4B5FD] text-[#0F0F0F] border-2 border-[#0F0F0F]',
+    dotClass: 'bg-[#0F0F0F]',
   },
   PENDING: {
     label: 'PENDING',
-    pillClass: 'bg-sky-500/10 text-sky-400 border-sky-500/30',
-    dotClass: 'bg-sky-400',
+    pillClass: 'bg-[#38BDF8] text-[#0F0F0F] border-2 border-[#0F0F0F]',
+    dotClass: 'bg-[#0F0F0F]',
   },
   PROCESSING: {
     label: 'PROCESSING',
-    pillClass: 'bg-violet-500/10 text-violet-400 border-violet-500/30',
-    dotClass: 'bg-violet-400 animate-ping',
+    pillClass: 'bg-[#38BDF8] text-[#0F0F0F] border-2 border-[#0F0F0F]',
+    dotClass: 'bg-[#0F0F0F] animate-ping',
   },
 };
 
@@ -45,58 +45,61 @@ export const TRIGGER_SOURCE_STYLES: Record<
 > = {
   AUTO_INGEST: {
     label: 'AUTO_INGEST',
-    badgeClass: 'bg-sky-500/10 text-sky-300 border-sky-500/30',
+    badgeClass: 'bg-[#EAE4D3] text-[#0F0F0F] border-2 border-[#0F0F0F]',
   },
   CELERY_RETRY: {
     label: 'CELERY_RETRY',
-    badgeClass: 'bg-amber-500/10 text-amber-300 border-amber-500/30',
+    badgeClass: 'bg-[#FFD43B] text-[#0F0F0F] border-2 border-[#0F0F0F]',
   },
   MANUAL_REPLAY: {
     label: 'MANUAL_REPLAY',
-    badgeClass: 'bg-violet-500/10 text-violet-300 border-violet-500/30',
+    badgeClass: 'bg-[#38BDF8] text-[#0F0F0F] border-2 border-[#0F0F0F]',
   },
 };
 
 export function getHttpStatusClass(code: number | null): string {
   if (code === null) {
-    return 'text-zinc-500';
+    return 'bg-[#EAE4D3] text-[#0F0F0F] border-2 border-[#0F0F0F]';
   }
   if (code >= 200 && code < 300) {
-    return 'text-emerald-400';
+    return 'bg-[#2EE59D] text-[#0F0F0F] border-2 border-[#0F0F0F]';
+  }
+  if (code === 401 || code === 403) {
+    return 'bg-[#C4B5FD] text-[#0F0F0F] border-2 border-[#0F0F0F]';
   }
   if (code >= 500) {
-    return 'text-rose-400';
+    return 'bg-[#FF6B6B] text-[#0F0F0F] border-2 border-[#0F0F0F]';
   }
   if (code >= 400) {
-    return 'text-amber-400';
+    return 'bg-[#FFD43B] text-[#0F0F0F] border-2 border-[#0F0F0F]';
   }
-  return 'text-sky-400';
+  return 'bg-[#38BDF8] text-[#0F0F0F] border-2 border-[#0F0F0F]';
 }
 
 export function getLatencyBarColor(latencyMs: number | null): string {
   if (latencyMs === null) {
-    return 'bg-zinc-700';
+    return 'bg-[#EAE4D3]';
   }
   if (latencyMs < 250) {
-    return 'bg-emerald-500';
+    return 'bg-[#2EE59D]';
   }
   if (latencyMs < 1500) {
-    return 'bg-amber-500';
+    return 'bg-[#FFD43B]';
   }
-  return 'bg-rose-500';
+  return 'bg-[#FF6B6B]';
 }
 
 export function getProviderBadgeClass(providerType: string): string {
   switch (providerType.toLowerCase()) {
     case 'mollie':
-      return 'bg-sky-500/10 text-sky-300 border-sky-500/25';
+      return 'bg-white text-[#0F0F0F] border-2 border-[#0F0F0F] font-mono font-semibold uppercase';
     case 'hubspot':
-      return 'bg-amber-500/10 text-amber-300 border-amber-500/25';
+      return 'bg-[#EAE4D3] text-[#0F0F0F] border-2 border-[#0F0F0F] font-mono font-semibold uppercase';
     case 'exact':
-      return 'bg-violet-500/10 text-violet-300 border-violet-500/25';
+      return 'bg-white text-[#0F0F0F] border-2 border-[#0F0F0F] font-mono font-semibold uppercase';
     case 'stripe':
-      return 'bg-indigo-500/10 text-indigo-300 border-indigo-500/25';
+      return 'bg-[#EAE4D3] text-[#0F0F0F] border-2 border-[#0F0F0F] font-mono font-semibold uppercase';
     default:
-      return 'bg-zinc-800 text-zinc-300 border-zinc-700';
+      return 'bg-[#EAE4D3] text-[#0F0F0F] border-2 border-[#0F0F0F] font-mono font-semibold uppercase';
   }
 }

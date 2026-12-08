@@ -1,6 +1,6 @@
 # RelayDock
 
-**RelayDock** is a self-hosted Webhook Flight Recorder, Retry Buffer, and Async Queue Inspector for engineering teams. It ingests inbound webhooks with raw-byte HMAC-SHA256 verification and atomic idempotency deduplication, persists immutable delivery attempt logs in MySQL 8.0, executes resilient exponential-backoff retries via Celery 5 + Redis 7, and provides a dark control-room UI for live telemetry, payload diffing, and manual replay.
+**RelayDock** is a self-hosted Webhook Flight Recorder, Retry Buffer, and Async Queue Inspector for engineering teams. It ingests inbound webhooks with raw-byte HMAC-SHA256 verification and atomic idempotency deduplication, persists immutable delivery attempt logs in MySQL 8.0, executes resilient exponential-backoff retries via Celery 5 + Redis 7, and provides an Industrial Neubrutalist Control-Room UI for live telemetry, payload diffing, and manual replay.
 
 ## Key Features
 
@@ -75,7 +75,7 @@
 
 ## Demo Data Seeding (90-Day Telemetry)
 
-To populate the running MySQL 8.0 `relaydock` database with a deterministic 90-day European operational ledger (`180` terminal events across `4` active EU pipelines, including flaky Celery retry recoveries, schema-override manual replays, dead-letter exhaustions, and rejected HMAC signatures — with zero zombie `PENDING`/`RETRYING` rows):
+To populate the running MySQL 8.0 `relaydock` database with a deterministic 90-day European operational ledger (`180` webhook events across `4` active EU pipelines, covering first-attempt deliveries, flaky Celery backoff recoveries, schema-override manual replays, dead-letter exhaustions, and rejected HMAC signatures):
 
 ```bash
 docker compose exec api python -m app.seed_history --reset
@@ -156,7 +156,7 @@ relaydock/
     ├── package.json
     ├── tsconfig.json
     ├── vite.config.ts
-    └── src/                        # Dark control-room UI, Flight-Recorder & Simulator
+    └── src/                        # Industrial Neubrutalist Control-Room UI, Flight-Recorder & Simulator
 ```
 
 ---
