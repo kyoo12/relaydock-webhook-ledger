@@ -279,22 +279,24 @@ export function App() {
   );
 
   const handleCreateEndpoint = useCallback(
-    async (payload: CreateEndpointRequestDto) => {
-      await createEndpoint(payload);
+    async (payload: CreateEndpointRequestDto): Promise<EndpointDto> => {
+      const created = await createEndpoint(payload);
       await loadEndpoints();
       setActionBanner({
         kind: 'info',
         text: `Pipeline "${payload.slug}" created`,
       });
+      return created;
     },
     [loadEndpoints],
   );
 
   const handleUpdateEndpoint = useCallback(
-    async (id: number, payload: UpdateEndpointRequestDto) => {
-      await updateEndpoint(id, payload);
+    async (id: number, payload: UpdateEndpointRequestDto): Promise<EndpointDto> => {
+      const updated = await updateEndpoint(id, payload);
       await loadEndpoints();
       await refreshControlPlane();
+      return updated;
     },
     [loadEndpoints, refreshControlPlane],
   );

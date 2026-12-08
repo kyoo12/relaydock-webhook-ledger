@@ -84,7 +84,9 @@ export function EventLedgerTable({
               const isSelected = selectedEventId === ev.id;
               const isReplayLocked = pendingReplayIds.has(ev.id);
               const isReplayForbidden =
-                ev.status === 'REJECTED_SIGNATURE' || ev.status === 'PROCESSING';
+                ev.status === 'REJECTED_SIGNATURE' ||
+                ev.status === 'PROCESSING' ||
+                ev.status === 'PENDING';
               const replayDisabled = isReplayForbidden || isReplayLocked;
               const countdown =
                 ev.status === 'RETRYING' ? formatCountdown(ev.nextRetryAt, nowMs) : null;
@@ -211,9 +213,11 @@ export function EventLedgerTable({
                           ? 'Cannot replay events with invalid HMAC signature'
                           : ev.status === 'PROCESSING'
                             ? 'Event is currently processing'
-                            : isReplayLocked
-                              ? 'Replay in progress'
-                              : 'Replay webhook delivery'
+                            : ev.status === 'PENDING'
+                              ? 'Event is queued and awaiting worker pickup'
+                              : isReplayLocked
+                                ? 'Replay in progress'
+                                : 'Replay webhook delivery'
                       }
                       className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
                         replayDisabled

@@ -2,7 +2,7 @@ import {
   AlertOctagon,
   CheckCircle2,
   Gauge,
-  Inbox,
+  Layers,
   RotateCw,
 } from 'lucide-react';
 import type { EventMetricsDto } from '../types';
@@ -34,7 +34,7 @@ export function KpiStrip({ metrics, scopedEndpointSlug }: KpiStripProps) {
       sublabel: scopedEndpointSlug ? `scope: ${scopedEndpointSlug}` : 'all pipelines',
       accentClass: 'border-t-zinc-600',
       valueClass: 'text-zinc-100',
-      icon: <Inbox className="h-4 w-4 text-zinc-400" />,
+      icon: <Layers className="h-4 w-4 text-zinc-400" />,
     },
     {
       label: 'DELIVERED',

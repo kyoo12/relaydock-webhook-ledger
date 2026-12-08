@@ -173,9 +173,12 @@ export function FlightRecorderDrawer({
   }
 
   const isReplayLocked = event ? pendingReplayIds.has(event.id) : false;
+  const isRejectedSignature = event?.status === 'REJECTED_SIGNATURE';
   const isReplayForbidden =
     event !== null &&
-    (event.status === 'REJECTED_SIGNATURE' || event.status === 'PROCESSING');
+    (event.status === 'REJECTED_SIGNATURE' ||
+      event.status === 'PROCESSING' ||
+      event.status === 'PENDING');
   const canReplay = event !== null && !isReplayForbidden && !isReplayLocked;
   const canOverrideReplay = canReplay && jsonValidation.ok;
   const countdown =
@@ -271,9 +274,11 @@ export function FlightRecorderDrawer({
                   ? 'Replay blocked: invalid HMAC signature'
                   : event.status === 'PROCESSING'
                     ? 'Event is currently processing'
-                    : isReplayLocked
-                      ? 'Replay in progress'
-                      : 'Replay current payload'
+                    : event.status === 'PENDING'
+                      ? 'Event is queued and awaiting worker pickup'
+                      : isReplayLocked
+                        ? 'Replay in progress'
+                        : 'Replay current payload'
               }
               className={`inline-flex items-center gap-1.5 rounded border px-2.5 py-1 font-mono text-xs font-medium transition-colors ${
                 !canReplay
@@ -414,14 +419,14 @@ export function FlightRecorderDrawer({
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4">
                   <div>
                     <div className="mb-1.5 flex items-center justify-between">
                       <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
                         Raw Inbound Payload (Immutable)
                       </span>
                     </div>
-                    <pre className="h-72 overflow-auto rounded border border-zinc-800 bg-zinc-950 p-3 font-mono text-xs text-zinc-300">
+                    <pre className="h-64 overflow-auto rounded border border-zinc-800 bg-zinc-950 p-3 font-mono text-xs text-zinc-300">
                       {prettyJson(event.rawPayload)}
                     </pre>
                   </div>
@@ -431,7 +436,7 @@ export function FlightRecorderDrawer({
                       <span className="font-mono text-[11px] uppercase tracking-wider text-zinc-400">
                         Override Payload Editor (JSON Object)
                       </span>
-                      {isDraftDirty && (
+                      {isDraftDirty && !isRejectedSignature && (
                         <button
                           type="button"
                           onClick={handleResetDraft}
@@ -443,17 +448,27 @@ export function FlightRecorderDrawer({
                     </div>
                     <textarea
                       value={overrideDraft}
+                      readOnly={isRejectedSignature}
+                      disabled={isRejectedSignature}
                       onChange={(e) => {
+                        if (isRejectedSignature) return;
                         setOverrideDraft(e.target.value);
                         setIsDraftDirty(true);
                       }}
                       spellCheck={false}
-                      className={`h-72 w-full resize-none rounded border bg-zinc-950 p-3 font-mono text-xs text-zinc-100 focus:outline-none ${
-                        jsonValidation.ok
-                          ? 'border-zinc-800 focus:border-emerald-500/60'
-                          : 'border-rose-500/60 focus:border-rose-400'
+                      className={`h-64 w-full resize-none rounded border bg-zinc-950 p-3 font-mono text-xs focus:outline-none ${
+                        isRejectedSignature
+                          ? 'cursor-not-allowed border-zinc-800/80 text-zinc-500 opacity-70'
+                          : jsonValidation.ok
+                            ? 'border-zinc-800 text-zinc-100 focus:border-emerald-500/60'
+                            : 'border-rose-500/60 text-zinc-100 focus:border-rose-400'
                       }`}
                     />
+                    {isRejectedSignature && (
+                      <p className="mt-1.5 font-mono text-[11px] text-zinc-500">
+                        Cannot override or replay events with rejected HMAC signatures
+                      </p>
+                    )}
                   </div>
                 </div>
 

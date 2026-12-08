@@ -23,6 +23,7 @@ export interface EndpointDto {
   name: string;
   providerType: string;
   signingSecretMasked: string;
+  signingSecretRevealed?: string | null;
   targetUrl: string;
   maxRetries: number;
   timeoutMs: number;
@@ -135,6 +136,8 @@ export interface UpdateEndpointRequestDto {
   maxRetries?: number;
   timeoutMs?: number;
   isActive?: boolean;
+  rotateSecret?: boolean;
+  signingSecret?: string;
 }
 
 export interface EventQueryParams {
