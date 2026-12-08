@@ -12,6 +12,8 @@ import type {
   WebhookEventDetailDto,
 } from '../types';
 
+export const IS_DEMO_SANDBOX = import.meta.env.VITE_DEMO_SANDBOX === 'true';
+
 export class ApiError extends Error {
   readonly status: number;
 
@@ -19,6 +21,23 @@ export class ApiError extends Error {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+  }
+}
+
+type DemoSandboxModule = typeof import('../demo/demoSandbox');
+let sandboxModulePromise: Promise<DemoSandboxModule> | null = null;
+
+function loadDemoSandbox(): Promise<DemoSandboxModule> {
+  if (!sandboxModulePromise) {
+    sandboxModulePromise = import('../demo/demoSandbox');
+  }
+  return sandboxModulePromise;
+}
+
+export async function resetDemoSandboxData(): Promise<void> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const mod = await loadDemoSandbox();
+    mod.resetDemoSandbox();
   }
 }
 
@@ -61,14 +80,23 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   return parsed as T;
 }
 
-export function fetchHealth(signal?: AbortSignal): Promise<HealthResponseDto> {
+export async function fetchHealth(signal?: AbortSignal): Promise<HealthResponseDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const mod = await loadDemoSandbox();
+    return mod.fetchHealth(signal);
+  }
   return requestJson<HealthResponseDto>('/api/v1/health', { signal });
 }
 
-export function fetchEvents(
+export async function fetchEvents(
   params: EventQueryParams = {},
   signal?: AbortSignal,
 ): Promise<EventsListResponseDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const mod = await loadDemoSandbox();
+    return mod.fetchEvents(params, signal);
+  }
+
   const qs = new URLSearchParams();
   if (params.status && params.status !== 'ALL') {
     qs.set('status', params.status);
@@ -93,20 +121,28 @@ export function fetchEvents(
   );
 }
 
-export function fetchEventDetail(
+export async function fetchEventDetail(
   eventId: string,
   signal?: AbortSignal,
 ): Promise<WebhookEventDetailDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const mod = await loadDemoSandbox();
+    return mod.fetchEventDetail(eventId, signal);
+  }
   return requestJson<WebhookEventDetailDto>(
     `/api/v1/events/${encodeURIComponent(eventId)}`,
     { signal },
   );
 }
 
-export function replayEvent(
+export async function replayEvent(
   eventId: string,
   body?: ReplayRequestDto,
 ): Promise<WebhookEventDetailDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const mod = await loadDemoSandbox();
+    return mod.replayEvent(eventId, body);
+  }
   return requestJson<WebhookEventDetailDto>(
     `/api/v1/events/${encodeURIComponent(eventId)}/replay`,
     {
@@ -116,30 +152,46 @@ export function replayEvent(
   );
 }
 
-export function fetchEndpoints(signal?: AbortSignal): Promise<EndpointsListResponseDto> {
+export async function fetchEndpoints(signal?: AbortSignal): Promise<EndpointsListResponseDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const mod = await loadDemoSandbox();
+    return mod.fetchEndpoints(signal);
+  }
   return requestJson<EndpointsListResponseDto>('/api/v1/endpoints', { signal });
 }
 
-export function createEndpoint(payload: CreateEndpointRequestDto): Promise<EndpointDto> {
+export async function createEndpoint(payload: CreateEndpointRequestDto): Promise<EndpointDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const mod = await loadDemoSandbox();
+    return mod.createEndpoint(payload);
+  }
   return requestJson<EndpointDto>('/api/v1/endpoints', {
     method: 'POST',
     body: JSON.stringify(payload),
   });
 }
 
-export function updateEndpoint(
+export async function updateEndpoint(
   endpointId: number,
   payload: UpdateEndpointRequestDto,
 ): Promise<EndpointDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const mod = await loadDemoSandbox();
+    return mod.updateEndpoint(endpointId, payload);
+  }
   return requestJson<EndpointDto>(`/api/v1/endpoints/${endpointId}`, {
     method: 'PATCH',
     body: JSON.stringify(payload),
   });
 }
 
-export function emitSimulatedWebhook(
+export async function emitSimulatedWebhook(
   payload: SimulatorEmitRequestDto,
 ): Promise<SimulatorEmitResponseDto> {
+  if (import.meta.env.VITE_DEMO_SANDBOX === 'true') {
+    const mod = await loadDemoSandbox();
+    return mod.emitSimulatedWebhook(payload);
+  }
   return requestJson<SimulatorEmitResponseDto>('/api/v1/simulator/emit', {
     method: 'POST',
     body: JSON.stringify(payload),

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AlertCircle, Info, X } from 'lucide-react';
+import { AlertCircle, Info, RotateCcw, X } from 'lucide-react';
 import {
   ApiError,
+  IS_DEMO_SANDBOX,
   createEndpoint,
   emitSimulatedWebhook,
   fetchEndpoints,
@@ -9,6 +10,7 @@ import {
   fetchEvents,
   fetchHealth,
   replayEvent,
+  resetDemoSandboxData,
   updateEndpoint,
 } from './api/client';
 import { EventFilters, type StatusFilterValue } from './components/EventFilters';
@@ -230,6 +232,22 @@ export function App() {
     setPageOffset(0);
   }, []);
 
+  const handleResetDemoSandbox = useCallback(async () => {
+    await resetDemoSandboxData();
+    handleCloseInspector();
+    setStatusFilter('ALL');
+    setEndpointSlug('');
+    setSearchQuery('');
+    setPageOffset(0);
+    setActionBanner(null);
+    await loadEndpoints();
+    const res = await fetchEvents({ limit: PAGE_SIZE, offset: 0 });
+    setEvents(res.items);
+    setTotalMatched(res.total);
+    setMetrics(res.metrics);
+    setEventsError(null);
+  }, [handleCloseInspector, loadEndpoints]);
+
   const handleSelectEvent = useCallback(async (eventId: string) => {
     setSelectedEventId(eventId);
     setDetailError(null);
@@ -361,6 +379,22 @@ export function App() {
       />
 
       <main className="mx-auto max-w-[1600px] space-y-4 px-4 py-4 sm:px-6">
+        {IS_DEMO_SANDBOX && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-2 border-[#0F0F0F] bg-[#EAE4D3] px-3 py-1.5 font-mono text-xs font-semibold text-[#0F0F0F]">
+            <span>
+              INTERACTIVE BROWSER SANDBOX // 180-EVENT 90-DAY SNAPSHOT (LOCALSTORAGE)
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleResetDemoSandbox()}
+              className="brutal-btn-sm inline-flex items-center gap-1.5 bg-white px-2.5 py-1 text-xs text-[#0F0F0F] hover:bg-[#FFD43B]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>RESET DEMO DATA</span>
+            </button>
+          </div>
+        )}
+
         <KpiStrip metrics={metrics} scopedEndpointSlug={endpointSlug} />
 
         {(eventsError || actionBanner) && (
