@@ -73,6 +73,22 @@
 
 ---
 
+## Demo Data Seeding (90-Day Telemetry)
+
+To populate the running MySQL 8.0 `relaydock` database with a deterministic 90-day European operational ledger (`180` terminal events across `4` active EU pipelines, including flaky Celery retry recoveries, schema-override manual replays, dead-letter exhaustions, and rejected HMAC signatures — with zero zombie `PENDING`/`RETRYING` rows):
+
+```bash
+docker compose exec api python -m app.seed_history --reset
+```
+
+![RelayDock Control-Room Ledger](docs/screenshots/01-control-room-ledger.png)
+
+| Flight-Recorder Attempt Stepper | Payload Override & Schema Diff |
+|---|---|
+| ![Flight-Recorder Attempt Stepper](docs/screenshots/02-flight-recorder-trace.png) | ![Payload Override & Schema Diff](docs/screenshots/03-payload-override-diff.png) |
+
+---
+
 ## Architecture Overview
 
 ### 1. Container & Network Topology

@@ -291,6 +291,13 @@ export function PipelinesDrawer({
     return null;
   }
 
+  const handleClose = () => {
+    setRevealedSecret(null);
+    setCopiedSecret(false);
+    setCreateError(null);
+    onClose();
+  };
+
   const trimmedCustomSecret = signingSecret.trim();
   const isCustomSecretTooShort =
     trimmedCustomSecret.length > 0 && trimmedCustomSecret.length < 8;
@@ -380,9 +387,13 @@ export function PipelinesDrawer({
       role="dialog"
       aria-modal="true"
       aria-label="Webhook Pipelines Manager"
+      onClick={handleClose}
       className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
     >
-      <div className="flex h-full w-full max-w-2xl flex-col border-l border-zinc-800 bg-zinc-900 shadow-2xl">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex h-full w-full max-w-2xl flex-col border-l border-zinc-800 bg-zinc-900 shadow-2xl"
+      >
         <div className="flex items-center justify-between border-b border-zinc-800 px-5 py-3.5">
           <div className="flex items-center gap-2.5">
             <SlidersHorizontal className="h-4 w-4 text-zinc-400" />
@@ -401,7 +412,7 @@ export function PipelinesDrawer({
             </button>
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               aria-label="Close pipelines drawer"
               className="rounded border border-zinc-800 bg-zinc-950 p-1.5 text-zinc-400 hover:text-zinc-200"
             >
