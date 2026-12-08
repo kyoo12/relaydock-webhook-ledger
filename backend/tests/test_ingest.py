@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 import hashlib
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any
 from unittest.mock import MagicMock
 
+from flask import Flask
 from flask.testing import FlaskClient
 from pytest import MonkeyPatch
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.config import DEFAULT_SECRET_MOLLIE
 from app.db import create_standalone_session
@@ -219,3 +223,99 @@ def test_ingest_race_integrity_error_branch(
         "eventId": first_id,
         "status": "PENDING",
     }
+
+
+def test_ingest_non_ascii_signature_header_returns_401_without_500(
+    client: FlaskClient, monkeypatch: MonkeyPatch
+) -> None:
+    delay_mock = MagicMock()
+    monkeypatch.setattr("app.services.deliver_webhook_event.delay", delay_mock)
+
+    raw_bytes = b'{"eventType":"payment.non_ascii_sig","amount":5100}'
+    resp = client.post(
+        "/api/v1/ingest/payments-mollie-eu",
+        data=raw_bytes,
+        headers={
+            "Content-Type": "application/json",
+            "X-Idempotency-Key": "idem-non-ascii-sig-001",
+            "X-RelayDock-Signature": "sha256=äöü€ÿ",
+        },
+    )
+
+    assert resp.status_code == 401
+    data = resp.get_json()
+    assert data["status"] == "REJECTED_SIGNATURE"
+    assert data["duplicate"] is False
+    delay_mock.assert_not_called()
+
+    session = create_standalone_session()
+    try:
+        ev = session.get(WebhookEvent, data["eventId"])
+        assert ev is not None
+        assert ev.status == "REJECTED_SIGNATURE"
+        assert ev.signature_valid is False
+    finally:
+        session.close()
+
+
+def test_ingest_concurrent_6_thread_barrier_idempotency_race(
+    flask_app: Flask, monkeypatch: MonkeyPatch
+) -> None:
+    dispatched_ids: list[str] = []
+    lock = threading.Lock()
+
+    def fake_delay(event_id: str, trigger_source: str = "AUTO_INGEST") -> MagicMock:
+        with lock:
+            dispatched_ids.append(event_id)
+        return MagicMock(id="race-task-1")
+
+    monkeypatch.setattr("app.services.deliver_webhook_event.delay", fake_delay)
+
+    raw_bytes = b'{"eventType":"payment.concurrent_race","amount":9900}'
+    sig = compute_hmac_signature(DEFAULT_SECRET_MOLLIE, raw_bytes)
+    idem_key = "idem-barrier-race-6x"
+    barrier = threading.Barrier(6)
+
+    def worker() -> tuple[int, dict[str, Any]]:
+        with flask_app.test_client() as local_client:
+            barrier.wait(timeout=5.0)
+            response = local_client.post(
+                "/api/v1/ingest/payments-mollie-eu",
+                data=raw_bytes,
+                headers={
+                    "Content-Type": "application/json",
+                    "X-Idempotency-Key": idem_key,
+                    "X-RelayDock-Signature": sig,
+                },
+            )
+            return response.status_code, response.get_json()
+
+    with ThreadPoolExecutor(max_workers=6) as executor:
+        results = list(executor.map(lambda _: worker(), range(6)))
+
+    status_codes = [code for code, _ in results]
+    assert status_codes.count(202) == 1
+    assert status_codes.count(200) == 5
+
+    winner_body = next(body for code, body in results if code == 202)
+    winner_id = winner_body["eventId"]
+    assert winner_body["duplicate"] is False
+    assert winner_body["status"] == "PENDING"
+
+    for code, body in results:
+        if code == 200:
+            assert body["duplicate"] is True
+            assert body["eventId"] == winner_id
+
+    assert dispatched_ids == [winner_id]
+
+    session = create_standalone_session()
+    try:
+        persisted_count = session.scalar(
+            select(func.count(WebhookEvent.id)).where(
+                WebhookEvent.idempotency_key == idem_key
+            )
+        )
+        assert persisted_count == 1
+    finally:
+        session.close()

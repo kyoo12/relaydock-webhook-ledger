@@ -24,8 +24,8 @@ def init_db(database_url: str | None = None) -> Engine:
         url,
         pool_pre_ping=True,
         pool_recycle=1800,
-        pool_size=10,
-        max_overflow=10,
+        pool_size=5,
+        max_overflow=5,
         future=True,
     )
     _session_factory = sessionmaker(

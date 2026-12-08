@@ -58,6 +58,7 @@ def deliver_webhook_event(
 
         now = utcnow_ms()
         event.status = "PROCESSING"
+        event.next_retry_at = None
         event.attempt_count += 1
         attempt_num = event.attempt_count
         event.updated_at = now

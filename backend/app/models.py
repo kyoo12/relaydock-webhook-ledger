@@ -76,6 +76,9 @@ class WebhookEvent(Base):
         Index("idx_events_status_received", "status", "received_at"),
         Index("idx_events_endpoint_received", "endpoint_id", "received_at"),
         Index("idx_events_type_received", "event_type", "received_at"),
+        Index("idx_events_received", "received_at"),
+        Index("idx_events_latency", "last_latency_ms"),
+        Index("idx_events_endpoint_latency", "endpoint_id", "last_latency_ms"),
         {
             "mysql_engine": "InnoDB",
             "mysql_charset": "utf8mb4",

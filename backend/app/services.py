@@ -40,8 +40,13 @@ def compute_hmac_signature(signing_secret: str, raw_bytes: bytes) -> str:
 def verify_hmac_signature(
     signing_secret: str, raw_bytes: bytes, provided_sig: str
 ) -> bool:
-    expected = compute_hmac_signature(signing_secret, raw_bytes)
-    return hmac.compare_digest(expected, provided_sig or "")
+    expected_bytes = compute_hmac_signature(signing_secret, raw_bytes).encode(
+        "utf-8", errors="surrogateescape"
+    )
+    provided_bytes = (provided_sig or "").encode(
+        "utf-8", errors="surrogateescape"
+    )
+    return hmac.compare_digest(expected_bytes, provided_bytes)
 
 
 def extract_event_type(

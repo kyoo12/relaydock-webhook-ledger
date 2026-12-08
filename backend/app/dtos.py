@@ -13,13 +13,16 @@ def mask_signing_secret(secret: str) -> str:
     return ("*" * stars_len) + secret[-4:]
 
 
-def endpoint_to_dto(endpoint: Endpoint) -> dict[str, Any]:
+def endpoint_to_dto(
+    endpoint: Endpoint, reveal_secret: bool = False
+) -> dict[str, Any]:
     return {
         "id": int(endpoint.id),
         "slug": endpoint.slug,
         "name": endpoint.name,
         "providerType": endpoint.provider_type,
         "signingSecretMasked": mask_signing_secret(endpoint.signing_secret),
+        "signingSecretRevealed": endpoint.signing_secret if reveal_secret else None,
         "targetUrl": endpoint.target_url,
         "maxRetries": int(endpoint.max_retries),
         "timeoutMs": int(endpoint.timeout_ms),

@@ -476,7 +476,7 @@ def create_endpoint() -> tuple[Any, int]:
         session.rollback()
         return jsonify({"error": "Endpoint slug already exists"}), 409
 
-    return jsonify(endpoint_to_dto(endpoint)), 201
+    return jsonify(endpoint_to_dto(endpoint, reveal_secret=True)), 201
 
 
 @api_bp.patch("/endpoints/<int:endpoint_id>")
@@ -556,8 +556,33 @@ def update_endpoint(endpoint_id: int) -> tuple[Any, int]:
             return jsonify({"error": "isActive must be a boolean"}), 400
         endpoint.is_active = is_active
 
+    rotate_secret = body.get("rotateSecret", False)
+    if "rotateSecret" in body and not isinstance(rotate_secret, bool):
+        return jsonify({"error": "rotateSecret must be a boolean"}), 400
+
+    reveal_secret = False
+    if "signingSecret" in body and body["signingSecret"] is not None:
+        raw_secret = body["signingSecret"]
+        if not isinstance(raw_secret, str):
+            return jsonify({"error": "signingSecret must be 8..128 characters"}), 400
+        cleaned_secret = raw_secret.strip()
+        if cleaned_secret:
+            if not (8 <= len(cleaned_secret) <= 128):
+                return (
+                    jsonify({"error": "signingSecret must be 8..128 characters"}),
+                    400,
+                )
+            endpoint.signing_secret = cleaned_secret
+            reveal_secret = True
+        elif not rotate_secret:
+            return jsonify({"error": "signingSecret must be 8..128 characters"}), 400
+
+    if not reveal_secret and rotate_secret is True:
+        endpoint.signing_secret = f"whsec_{secrets.token_hex(16)}"
+        reveal_secret = True
+
     session.commit()
-    return jsonify(endpoint_to_dto(endpoint)), 200
+    return jsonify(endpoint_to_dto(endpoint, reveal_secret=reveal_secret)), 200
 
 
 @api_bp.post("/simulator/receiver")

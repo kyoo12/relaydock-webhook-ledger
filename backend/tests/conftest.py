@@ -8,7 +8,7 @@ from flask.testing import FlaskClient
 from sqlalchemy import delete
 
 from app import create_app
-from app.bootstrap import seed_default_pipelines
+from app.bootstrap import ensure_webhook_event_indexes, seed_default_pipelines
 from app.config import get_test_database_url
 from app.db import create_standalone_session, get_engine, remove_session
 from app.models import Base, DeliveryAttempt, Endpoint, WebhookEvent
@@ -24,6 +24,7 @@ def flask_app() -> Generator[Flask, None, None]:
 
     engine = get_engine()
     Base.metadata.create_all(bind=engine)
+    ensure_webhook_event_indexes(engine)
     yield app
     remove_session()
     engine.dispose()

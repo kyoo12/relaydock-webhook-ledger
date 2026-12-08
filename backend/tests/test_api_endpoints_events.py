@@ -254,3 +254,84 @@ def test_simulator_emit_and_receiver(
         headers={"X-RelayDock-Sim-Behavior": "flaky_recover_on_3", "X-RelayDock-Attempt": "3"},
     )
     assert r3.status_code == 200
+
+
+def test_endpoint_one_time_secret_reveal_validation_and_rotation(
+    client: FlaskClient,
+) -> None:
+    # Short custom signingSecret -> 400
+    short_resp = client.post(
+        "/api/v1/endpoints",
+        json={
+            "slug": "short-secret-ep",
+            "name": "Short Secret Endpoint",
+            "providerType": "generic",
+            "targetUrl": "http://api:5000/api/v1/simulator/receiver",
+            "signingSecret": "abc",
+        },
+    )
+    assert short_resp.status_code == 400
+
+    # Blank signingSecret -> auto-generates whsec_... and reveals once on 201
+    create_resp = client.post(
+        "/api/v1/endpoints",
+        json={
+            "slug": "auto-secret-pipeline",
+            "name": "Auto Secret Pipeline",
+            "providerType": "generic",
+            "targetUrl": "http://api:5000/api/v1/simulator/receiver",
+            "signingSecret": "   ",
+        },
+    )
+    assert create_resp.status_code == 201
+    created = create_resp.get_json()
+    initial_secret = created["signingSecretRevealed"]
+    assert isinstance(initial_secret, str)
+    assert initial_secret.startswith("whsec_")
+    assert len(initial_secret) >= 38
+    assert created["signingSecretMasked"].endswith(initial_secret[-4:])
+
+    # GET /api/v1/endpoints masks it (signingSecretRevealed is None)
+    list_resp = client.get("/api/v1/endpoints")
+    assert list_resp.status_code == 200
+    listed_ep = next(
+        ep for ep in list_resp.get_json()["items"] if ep["id"] == created["id"]
+    )
+    assert listed_ep["signingSecretRevealed"] is None
+    assert listed_ep["signingSecretMasked"].endswith(initial_secret[-4:])
+
+    # Standard PATCH without secret update keeps signingSecretRevealed as None
+    standard_patch = client.patch(
+        f"/api/v1/endpoints/{created['id']}",
+        json={"maxRetries": 6},
+    )
+    assert standard_patch.status_code == 200
+    assert standard_patch.get_json()["signingSecretRevealed"] is None
+
+    # Short custom signingSecret on PATCH -> 400
+    bad_patch = client.patch(
+        f"/api/v1/endpoints/{created['id']}",
+        json={"signingSecret": "short"},
+    )
+    assert bad_patch.status_code == 400
+
+    # PATCH with rotateSecret: True rotates and reveals new whsec_ secret once
+    rotate_resp = client.patch(
+        f"/api/v1/endpoints/{created['id']}",
+        json={"rotateSecret": True},
+    )
+    assert rotate_resp.status_code == 200
+    rotated = rotate_resp.get_json()
+    rotated_secret = rotated["signingSecretRevealed"]
+    assert isinstance(rotated_secret, str)
+    assert rotated_secret.startswith("whsec_")
+    assert rotated_secret != initial_secret
+    assert rotated["signingSecretMasked"].endswith(rotated_secret[-4:])
+
+    # Subsequent GET /api/v1/endpoints hides signingSecretRevealed again
+    list_after = client.get("/api/v1/endpoints")
+    listed_after = next(
+        ep for ep in list_after.get_json()["items"] if ep["id"] == created["id"]
+    )
+    assert listed_after["signingSecretRevealed"] is None
+    assert listed_after["signingSecretMasked"].endswith(rotated_secret[-4:])
